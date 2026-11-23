@@ -33,7 +33,9 @@ RUSSIAN_GROUP = ("ru", "uk", "be", "kk")
 
 class ConfigTest(unittest.TestCase):
     def setUp(self):
-        self.site, content, _ = build.load()
+        site, content, _ = build.load()
+        # Скрипт проверяется сам по себе, независимо от переключателя в site.yml.
+        self.site = dict(site, auto_language=True)
         self.ru, self.en = load_locale("ru"), load_locale("en")
         self.routes = Routes([self.ru, self.en], taxonomy.page_ids(content),
                              self.site["base_url"], "en")
@@ -80,8 +82,8 @@ def expected_target(case, current):
 class ChooseLanguageScriptTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.scripts = {"ru": SCRIPT_RE.search(build_real_pages("ru")["lpg-massazh/index.html"]).group(1),
-                       "en": SCRIPT_RE.search(build_real_pages("en")["en/lpg-massage/index.html"]).group(1)}
+        cls.scripts = {"ru": SCRIPT_RE.search(build_real_pages("ru", True)["lpg-massazh/index.html"]).group(1),
+                       "en": SCRIPT_RE.search(build_real_pages("en", True)["en/lpg-massage/index.html"]).group(1)}
 
     def run_cases(self, current, cases):
         payload = json.dumps({"script": self.scripts[current], "cases": cases})
@@ -138,7 +140,7 @@ METRIKA_HARNESS = Path(__file__).resolve().parent / "js" / "metrika_source.js"
 class MetrikaSourceTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.script = METRIKA_RE.search(build_real_pages("en")["en/index.html"]).group(1)
+        cls.script = METRIKA_RE.search(build_real_pages("en", True)["en/index.html"]).group(1)
 
     def run_metrika(self, source):
         payload = json.dumps({"script": self.script, "source": source,
