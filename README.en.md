@@ -125,11 +125,10 @@ means either lost money or an awkward conversation at the front desk.
 
 **Two languages, one site.** The Russian version lives at the domain root, the English
 one under `/en/`: the same pages and prices, but with their own URLs and markup (both versions are in
-one `sitemap.xml`). A language switch sits in the header and in the menu. A visitor arriving from
-outside lands on the version that matches their browser language: Russian, Ukrainian,
-Belarusian and Kazakh go to the Russian version, everyone else to the English one. A
-manual choice is remembered and the automatic selection does not override it. For
-search engines, paired pages are tied together with `hreflang`.
+one `sitemap.xml`). A language switch sits in the header and in the menu, and the choice is remembered.
+Automatic redirection by browser language was turned off on 20 Nov 2026: it sent
+Russian-speaking visitors with English-language phones to the English version, a quarter
+of all entries in a month. For search engines, paired pages are tied together with `hreflang`.
 
 **Two salons, linked.** The brand has a second location on Koh Samui
 ([th.neva.beauty](https://th.neva.beauty)). Both sites are built the same way and
@@ -317,7 +316,10 @@ flowchart LR
   written by `nav.js`), and otherwise matches the browser languages against the
   `browser_languages` groups in the language files; anyone matching no group gets English
   (`fallback_locale`). It is turned off with one line, `auto_language: false`, in
-  `site.yml`. The root 404 sends unknown addresses under `/en/` to the English 404.
+  `site.yml`, and has been off since 20 Nov 2026: it moved Russian-speaking visitors with
+  English-language phones from Russian pages to English ones (115 of 439 entries in a month,
+  while Google sent about 6 clicks to `/en/`). The script and its tests remain: `true` brings
+  it back on rebuild. The root 404 sends unknown addresses under `/en/` to the English 404.
 
 - **🌐 Language checks on deploy.** `check_i18n.py` reads the built pages and catches what
   opens and looks right: `canonical` and `hreflang` (all languages plus `x-default`, the

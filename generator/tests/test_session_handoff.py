@@ -35,8 +35,8 @@ def run(steps, session=None, local=None):
 class PageScripts(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.ru_html = build_real_pages("ru")["lpg-massazh/index.html"]
-        cls.en_html = build_real_pages("en")["en/lpg-massage/index.html"]
+        cls.ru_html = build_real_pages("ru", True)["lpg-massazh/index.html"]
+        cls.en_html = build_real_pages("en", True)["en/lpg-massage/index.html"]
         cls.redirect = SCRIPT_RE.search(cls.ru_html).group(1)
         cls.guard = GUARD_RE.search(cls.ru_html).group(1)
         cls.choice = CHOICE_RE.search(cls.ru_html).group(1)
@@ -103,7 +103,7 @@ class LanguageChoiceTest(PageScripts):
         self.assertNotIn(LANG, nav.read_text(encoding="utf-8"))
 
     def test_choice_script_is_on_every_page(self):
-        for html in (self.ru_html, self.en_html, build_real_pages("ru")["404.html"]):
+        for html in (self.ru_html, self.en_html, build_real_pages("ru", True)["404.html"]):
             self.assertIsNotNone(CHOICE_RE.search(html))
 
 

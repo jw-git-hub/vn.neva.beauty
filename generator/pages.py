@@ -191,10 +191,14 @@ def build_service(ctx, service_id):
              _service_node(ctx, service_id, svc, cat, view)]
     page = {"id": service_id, "url": ctx.path(service_id),
             contacts.PAGE_TITLE_KEY: svc["title"]}
-    _prepare_service_texts(ctx, svc, pricing.price_hint(sections, ctx.locale.format_from), page)
+    hint = pricing.price_hint(sections, ctx.locale.format_from)
+    _prepare_service_texts(ctx, svc, hint, page)
     if svc.get("faq"):
         nodes.append(schema.faq_node(svc["faq"]))
-    page.update({"seo_title": svc["seo_title"], "seo_desc": svc["seo_desc"],
+    # {price} в заголовке выдачи — та же цена «от …», что в строке под h1 и в ответе
+    # «Сколько стоит»: сменилась цена в prices.json — заголовок пересоберётся сам.
+    page.update({"seo_title": fill_tokens(svc["seo_title"], content_tokens(hint)),
+                 "seo_desc": svc["seo_desc"],
                  "schema_json": ctx.schema(nodes),
                  "hero_image": f"/assets/img/{svc['hero_image']}.webp",  # LCP → preload
                  "hero_stem": svc["hero_image"], "hero_slot": "service_hero"})

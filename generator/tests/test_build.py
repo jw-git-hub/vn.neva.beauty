@@ -274,11 +274,15 @@ class EnglishHeadingTemplateTest(unittest.TestCase):
 
 
 @functools.lru_cache(maxsize=None)
-def build_real_pages(code):
+def build_real_pages(code, auto_language=None):
     """Собирает страницы настоящего языка сайта (ru или en) с обоими языками в таблице
     маршрутов, не пиша файлов. Возвращает {путь страницы: html}. Сборка языка одна на весь
-    модуль тестов: результат общий, тесты его не меняют."""
+    модуль тестов: результат общий, тесты его не меняют. auto_language задаёт выбор языка
+    по браузеру поверх site.yml: тесты скрипта выбора проверяют сам скрипт, а не то,
+    включён ли он сейчас на сайте."""
     site, content, prices = build.load()
+    if auto_language is not None:
+        site = dict(site, auto_language=auto_language)
     locales = build.load_locales(site)
     routes = Routes(locales, taxonomy.page_ids(content), site["base_url"],
                     build.load_x_default_locale(site))
