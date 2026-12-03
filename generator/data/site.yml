@@ -86,6 +86,10 @@ consultation:
 # данные; отсутствующие поля закомментированы как TODO — не выдумываем.
 business:
   type: "BeautySalon"                 # заказчик: салон красоты (не мед-клиника)
+  # Юрлицо салона — по свидетельству о регистрации предприятия (ERC) от 30.01.2026, где
+  # иностранное название NEVA FAMILY COMPANY LIMITED. Стоит в подвале рядом с копирайтом
+  # и в разметке (legalName у Organization): связывает сайт с компанией (исследование 03.12.2026).
+  legal_name: "Neva Family Co., Ltd."
   telephone: "+84357132621"           # основной телефон, он же WhatsApp
   price_range: "$$"                   # качественный ориентир (Google priceRange)
   currency: "VND"

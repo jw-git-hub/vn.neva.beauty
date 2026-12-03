@@ -9,6 +9,7 @@ from dataclasses import replace
 from types import SimpleNamespace
 from unittest import mock
 
+from bs4 import BeautifulSoup
 from markupsafe import Markup
 
 import build
@@ -291,6 +292,44 @@ def build_real_pages(code, auto_language=None):
     with mock.patch("build.write", side_effect=lambda path, html: written.update({path: html})):
         build.build_locale(site, content, prices, locale, routes, "", locales[0])
     return {path.relative_to(build.OUT).as_posix(): html for path, html in written.items()}
+
+
+class SalonListsAndLegalNameInBuiltPagesTest(unittest.TestCase):
+    """Списки салонов в шапке и подвале не попадают в сниппет Google (data-nosnippet),
+    а юрлицо стоит в нижней строке подвала на обоих языках."""
+    PAGES = {"ru": ("index.html", "lazernaya-epilyaciya/index.html"),
+             "en": ("en/index.html", "en/laser-hair-removal/index.html")}
+
+    @classmethod
+    def setUpClass(cls):
+        cls.built = {code: build_real_pages(code) for code in cls.PAGES}
+        cls.legal_name = build.load()[0]["business"]["legal_name"]
+
+    def soups(self):
+        for code, paths in self.PAGES.items():
+            for path in paths:
+                yield path, BeautifulSoup(self.built[code][path], "html.parser")
+
+    def test_both_salon_lists_are_hidden_from_snippets(self):
+        for path, soup in self.soups():
+            with self.subTest(path=path):
+                for selector in ("header .loc__menu", "footer .site-footer__places"):
+                    block = soup.select_one(selector)
+                    self.assertIsNotNone(block, selector)
+                    self.assertTrue(block.has_attr("data-nosnippet"), selector)
+
+    def test_other_salon_link_stays_in_both_lists(self):
+        for path, soup in self.soups():
+            with self.subTest(path=path):
+                for selector in ("header .loc__menu a", "footer .site-footer__places a"):
+                    hrefs = [link["href"] for link in soup.select(selector)]
+                    self.assertIn("https://th.neva.beauty", hrefs, selector)
+
+    def test_footer_bottom_line_names_legal_entity(self):
+        for path, soup in self.soups():
+            with self.subTest(path=path):
+                bottom = soup.select_one("footer .site-footer__bottom").get_text(" ")
+                self.assertIn(self.legal_name, bottom.replace("\u00a0", " "))
 
 
 class PageHeadInBuiltPagesTest(unittest.TestCase):

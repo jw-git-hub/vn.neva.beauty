@@ -1,7 +1,9 @@
 """Поле h1 услуги: заголовок страницы с городом, а название в меню, крошках, карточках
 и тексте обращения — прежнее короткое title. Нет поля — заголовок равен title."""
+import copy
 import unittest
 import urllib.parse
+from unittest import mock
 
 from bs4 import BeautifulSoup
 
@@ -10,12 +12,18 @@ import check_headings
 import contacts
 import overlay
 import pair_terms
+import taxonomy
+import translation
 import translation_pairs
 from locales import load_locale
-from tests.test_build import build_real_pages
+from routes import Routes
 from translation import load_overlay
 
 SERVICE_WITH_H1 = "lazernaya-epilyaciya"
+# 03.12.2026 поле h1 снято с эпиляции и тату (откат правки 19.11 по исследованию выдачи),
+# и сейчас его нет ни у одной услуги. Механизм остаётся: страницы для проверки собираются
+# с заголовком, который тест подставляет сам, — на сайт он не попадает.
+TEST_H1 = {"ru": "Лазерная эпиляция в Дананге", "en": "Laser Hair Removal in Da Nang"}
 SERVICE_WITHOUT_H1 = "lpg-massazh"
 CATEGORY_OF_SERVICE = "lazernye-procedury"
 PAGE_FILES = {"ru": {SERVICE_WITH_H1: "lazernaya-epilyaciya/index.html",
@@ -33,10 +41,36 @@ def services_of(code):
     return load_overlay(code)["services"]
 
 
+def build_pages_with_h1(code):
+    """Страницы языка, собранные так, будто у SERVICE_WITH_H1 есть поле h1 на обоих языках:
+    русский текст — в копии мастера, английский — в копии накладки. Замок перевода
+    не сверяется: подставленной строки в нём нет. Возвращает {путь страницы: html}."""
+    site, content, prices = build.load()
+    content = copy.deepcopy(content)
+    content["services"][SERVICE_WITH_H1]["h1"] = TEST_H1["ru"]
+    real_overlay = translation.load_overlay
+
+    def overlay_with_h1(locale_code, *args, **kwargs):
+        data = copy.deepcopy(real_overlay(locale_code, *args, **kwargs))
+        data["services"][SERVICE_WITH_H1]["h1"] = TEST_H1[locale_code]
+        return data
+
+    locales = build.load_locales(site)
+    routes = Routes(locales, taxonomy.page_ids(content), site["base_url"],
+                    build.load_x_default_locale(site))
+    locale = next(item for item in locales if item.code == code)
+    written = {}
+    with mock.patch("build.write", side_effect=lambda path, html: written.update({path: html})), \
+            mock.patch("translation.load_overlay", side_effect=overlay_with_h1), \
+            mock.patch("translation_lock.load_lock", return_value=None):
+        build.build_locale(site, content, prices, locale, routes, "", locales[0])
+    return {path.relative_to(build.OUT).as_posix(): html for path, html in written.items()}
+
+
 class ServiceH1InBuiltPagesTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.pages = {code: build_real_pages(code) for code in PAGE_FILES}
+        cls.pages = {code: build_pages_with_h1(code) for code in PAGE_FILES}
 
     def soup(self, code, page_id):
         return BeautifulSoup(self.pages[code][PAGE_FILES[code][page_id]], "html.parser")
@@ -45,8 +79,7 @@ class ServiceH1InBuiltPagesTest(unittest.TestCase):
         for code in PAGE_FILES:
             with self.subTest(code=code):
                 h1 = self.soup(code, SERVICE_WITH_H1).find("h1").get_text()
-                self.assertEqual(check_headings.squeeze(h1),
-                                 services_of(code)[SERVICE_WITH_H1]["h1"])
+                self.assertEqual(check_headings.squeeze(h1), TEST_H1[code])
 
     def test_service_without_field_keeps_title_as_h1(self):
         for code in PAGE_FILES:
@@ -72,7 +105,7 @@ class ServiceH1InBuiltPagesTest(unittest.TestCase):
                          for heading in soup.select(".related-card h2")]
                 self.assertIn(svc["title"], menu)
                 self.assertIn(svc["title"], cards)
-                self.assertNotIn(svc["h1"], menu + cards)
+                self.assertNotIn(TEST_H1[code], menu + cards)
 
     def test_contact_text_names_service_by_title(self):
         """Администратор видит в чате короткое название услуги, а не заголовок с городом."""

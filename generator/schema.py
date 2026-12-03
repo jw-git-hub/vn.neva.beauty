@@ -69,6 +69,8 @@ def business_nodes(site, languages):
     }
     if b.get("same_as"):
         organization["sameAs"] = b["same_as"]
+    if b.get("legal_name"):
+        organization["legalName"] = b["legal_name"]
 
     business = {
         "@type": b.get("type", "BeautySalon"),
@@ -97,8 +99,11 @@ def business_nodes(site, languages):
             "telephone": b["telephone"],
             "availableLanguage": b["language"],
         }
-    if b.get("same_as"):
-        business["sameAs"] = b["same_as"]
+    # sameAs салона — профили бренда и его карточка в Google Картах. Карточка принадлежит
+    # этой точке, а не бренду, поэтому её адрес стоит здесь, а не в sameAs Organization.
+    business_same_as = list(b.get("same_as") or []) + ([b["maps_url"]] if b.get("maps_url") else [])
+    if business_same_as:
+        business["sameAs"] = business_same_as
     if b.get("maps_url"):
         business["hasMap"] = b["maps_url"]
     if b.get("geo"):

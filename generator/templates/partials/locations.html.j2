@@ -5,7 +5,13 @@
    Макросов два, потому что мест два и они решают разные задачи:
    loc_switch — переключатель в шапке, для того, кто открыл не ту страну и
    должен уйти сразу; loc_list — строчки в подвале, для того, кто дочитал
-   и только теперь узнаёт, что салон есть и во второй стране. #}
+   и только теперь узнаёт, что салон есть и во второй стране.
+
+   Оба списка помечены data-nosnippet: Google не берёт их текст в описание
+   страницы в выдаче. Список в шапке стоит в коде страницы раньше всего текста,
+   и в сниппете английской главной Google показывал «Koh Samui, Thailand» —
+   ищущему салон в Дананге это говорит, что сайт про другую страну (исследование
+   выдачи 03.12.2026). Ссылки для людей и для обхода остаются как были. #}
 
 {% macro _href(place) -%}
 {{ href('home') if place.current else place.url }}
@@ -30,7 +36,7 @@
     <a class="brand-mark__name" href="{{ href('home') }}">{{ site.brand }}</a>
     <button class="brand-mark__loc loc__toggle" data-loc-toggle aria-expanded="false" aria-haspopup="true">{{ site.brand_location }}<svg class="loc__chev" viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
   </span>
-  <div class="loc__menu">
+  <div class="loc__menu" data-nosnippet>
     <p class="loc__lead">{{ t('locations.title') }}</p>
     {% for place in site.locations %}
     <a class="loc__item{% if place.current %} is-active{% endif %}" href="{{ _href(place) }}"{{ _lang_attr(place) }}{% if not place.current %} rel="noopener"{% endif %}{% if place.current %} aria-current="page"{% endif %}>
@@ -45,7 +51,7 @@
 {# Строчки в подвале — под фирменным замком, в колонке, где до сих пор был
    только знак и пустое место. #}
 {% macro loc_list(site) -%}
-<div class="site-footer__places">
+<div class="site-footer__places" data-nosnippet>
   <h2 class="site-footer__title">{{ t('locations.title') }}</h2>
   {% for place in site.locations %}
   <a class="site-footer__place{% if place.current %} is-current{% endif %}" href="{{ _href(place) }}"{{ _lang_attr(place) }}{% if not place.current %} rel="noopener"{% endif %}{% if place.current %} aria-current="page"{% endif %}>
