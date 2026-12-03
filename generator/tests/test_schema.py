@@ -63,3 +63,29 @@ class BeautySalonNodeTest(unittest.TestCase):
         graph = json.loads(re.search(r"\{.*\}", rendered, re.S).group(0))["@graph"]
         salon = next(node for node in graph if node["@type"] == "BeautySalon")
         self.assertIn("description", salon)
+
+    def test_salon_same_as_names_its_google_maps_card(self):
+        """Карточка в Google Картах — профиль этой точки: она в sameAs салона рядом с соцсетями,
+        и hasMap ведёт туда же. В sameAs бренда (Organization) карточки нет."""
+        site, _content, _prices = build.load()
+        business = site["business"]
+        for language in ("ru", "en"):
+            with self.subTest(language=language):
+                nodes = self.nodes_of(language)
+                salon_same_as = nodes["BeautySalon"]["sameAs"]
+                self.assertEqual(salon_same_as, business["same_as"] + [business["maps_url"]])
+                self.assertEqual(nodes["BeautySalon"]["hasMap"], business["maps_url"])
+                self.assertNotIn(business["maps_url"], nodes["Organization"]["sameAs"])
+
+    def test_organization_names_its_legal_entity(self):
+        site, _content, _prices = build.load()
+        for language in ("ru", "en"):
+            with self.subTest(language=language):
+                self.assertEqual(self.nodes_of(language)["Organization"]["legalName"],
+                                 site["business"]["legal_name"])
+
+    def test_no_legal_name_without_the_field(self):
+        site, _content, _prices = build.load()
+        business = {key: value for key, value in site["business"].items() if key != "legal_name"}
+        nodes = schema.business_nodes(dict(site, business=business), ["ru"])
+        self.assertNotIn("legalName", next(n for n in nodes if n["@type"] == "Organization"))
