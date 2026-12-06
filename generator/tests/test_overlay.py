@@ -88,7 +88,6 @@ class SourceStringsTest(unittest.TestCase):
         self.assertEqual(strings["services.lpg-massazh.title"], "LPG-массаж")
         self.assertNotIn("home.popular[0].name", strings)
 
-    def test_real_master_has_414_fields(self):
-        """03.12.2026: 416 → 414 — сняты поля h1 эпиляции и тату."""
+    def test_real_master_has_416_fields(self):
         import build
-        self.assertEqual(len(overlay.source_strings(build.load()[1])), 414)
+        self.assertEqual(len(overlay.source_strings(build.load()[1])), 416)

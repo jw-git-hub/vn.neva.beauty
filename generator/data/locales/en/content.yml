@@ -228,7 +228,7 @@ services:
     title: LPG Massage
     category: Device-Based Treatments
     booking_title: Book LPG Massage
-    seo_title: 'LPG Massage in Da Nang: Body & Face, {price} | Neva Beauty'
+    seo_title: 'LPG Massage in Da Nang: Body & Face, Prices | Neva Beauty'
     seo_desc: 'LPG massage in Da Nang at Neva Beauty: vacuum-roller massage for body and face. Single
       sessions and courses, with prices in VND. Message us to book.'
     intro: LPG massage at Neva Beauty, a beauty center in Da Nang, is a mechanical vacuum-roller massage
@@ -279,7 +279,7 @@ services:
     title: Endosphere Therapy
     category: Device-Based Treatments
     booking_title: Book Endosphere Therapy
-    seo_title: 'Endosphere Therapy in Da Nang: Body & Face, {price} | Neva Beauty'
+    seo_title: 'Endosphere Therapy in Da Nang: Body & Face | Neva Beauty'
     seo_desc: 'Endosphere therapy in Da Nang at Neva Beauty: compressive microvibration massage for body
       and face. Sessions and courses priced in VND. Message us to book.'
     intro: Endosphere therapy at Neva Beauty, a beauty center in Da Nang, is a mechanical compressive
@@ -331,7 +331,7 @@ services:
     title: Ultrasonic Cavitation
     category: Device-Based Treatments
     booking_title: Book Ultrasonic Cavitation
-    seo_title: 'Ultrasonic Cavitation in Da Nang: {price} | Neva Beauty'
+    seo_title: 'Ultrasonic Cavitation in Da Nang: Prices | Neva Beauty'
     seo_desc: 'Ultrasonic cavitation in Da Nang at Neva Beauty: non-surgical ultrasound treatment for
       the abdomen, thighs and arms. Prices in VND. Message us to book.'
     intro: 'Ultrasonic cavitation at Neva Beauty, a beauty center in Da Nang, is a non-surgical, device-based
@@ -379,7 +379,7 @@ services:
     title: HIFU Treatment
     category: Device-Based Treatments
     booking_title: Book a HIFU Treatment in Da Nang
-    seo_title: 'HIFU Treatment in Da Nang: Face & Body, {price} | Neva Beauty'
+    seo_title: 'HIFU Treatment in Da Nang: Face & Body, Prices | Neva Beauty'
     seo_desc: 'HIFU treatment in Da Nang at Neva Beauty: a non-surgical lift for the face, neck, décolleté
       and body areas. Prices in VND by area. Message us to book.'
     intro: HIFU treatment (high-intensity focused ultrasound) at Neva Beauty, a beauty center in Da Nang,
@@ -433,7 +433,7 @@ services:
     title: Morpheus8 RF Microneedling
     category: Device-Based Treatments
     booking_title: Book Morpheus8 RF Microneedling
-    seo_title: 'Morpheus8 RF Microneedling in Da Nang: {price} | Neva Beauty'
+    seo_title: 'Morpheus8 RF Microneedling in Da Nang: Prices | Neva Beauty'
     seo_desc: 'Morpheus8 RF microneedling in Da Nang at Neva Beauty: microneedles and radiofrequency energy
       for the face, neck and body. Prices in VND. Message us to book.'
     intro: Morpheus8 RF microneedling at Neva Beauty, a beauty center in Da Nang, is a device-based treatment
@@ -487,7 +487,7 @@ services:
     title: M22 Photorejuvenation
     category: Device-Based Treatments
     booking_title: Book M22 Photorejuvenation
-    seo_title: 'M22 Photorejuvenation in Da Nang: {price} | Neva Beauty'
+    seo_title: 'M22 Photorejuvenation in Da Nang: Prices | Neva Beauty'
     seo_desc: 'M22 photorejuvenation in Da Nang at Neva Beauty: light pulses for skin tone, pigmentation,
       visible blood vessels and acne. Prices in VND. Message us to book.'
     intro: 'M22 photorejuvenation at Neva Beauty, a beauty center in Da Nang, is a device-based treatment
@@ -598,9 +598,10 @@ services:
         only, and service is provided in Russian and English. A consultation with the aesthetician costs {consultation_price}; if you have a treatment, the consultation is included in the treatment price.
   lazernaya-epilyaciya:
     title: Laser Hair Removal
+    h1: Laser Hair Removal in Da Nang
     category: Hair Removal
     booking_title: Book Laser Hair Removal in Da Nang
-    seo_title: 'Laser Hair Removal in Da Nang, All Areas: {price} | Neva Beauty'
+    seo_title: 'Laser Hair Removal in Da Nang: Prices by Area | Neva Beauty'
     seo_desc: 'Laser hair removal in Da Nang for women and men at Neva Beauty: any face or body area,
       with a full price list in VND on the page. Message us to book.'
     intro: Laser hair removal at Neva Beauty, a beauty center in Da Nang, removes unwanted hair by targeting
@@ -679,9 +680,10 @@ services:
         only, and service is provided in Russian and English. A consultation with the aesthetician costs {consultation_price}; if you have a treatment, the consultation is included in the treatment price.
   udalenie-tatuirovok-lazerom:
     title: Laser Tattoo Removal
+    h1: Laser Tattoo Removal in Da Nang
     category: Device-Based Treatments
     booking_title: Book Laser Tattoo Removal
-    seo_title: 'Laser Tattoo Removal in Da Nang: {price} | Neva Beauty'
+    seo_title: 'Laser Tattoo Removal in Da Nang: Price by Size | Neva Beauty'
     seo_desc: Laser tattoo removal in Da Nang at Neva Beauty for tattoos of any size and color. Prices
       in VND by tattoo size are listed on the page. Message us to book.
     intro: Laser tattoo removal at Neva Beauty, a beauty center in Da Nang, is a device-based treatment
@@ -759,7 +761,7 @@ services:
     title: Permanent Makeup Removal
     category: Device-Based Treatments
     booking_title: Book Permanent Makeup Removal
-    seo_title: 'Permanent Makeup Removal in Da Nang: {price} | Neva Beauty'
+    seo_title: 'Permanent Makeup Removal in Da Nang: Prices | Neva Beauty'
     seo_desc: 'Laser permanent makeup removal in Da Nang at Neva Beauty: eyebrow tattoo removal, plus
       eyelids and lips, any pigment color. Prices in VND. Message us to book.'
     intro: Laser permanent makeup removal at Neva Beauty, a beauty center in Da Nang, is a device-based
@@ -813,7 +815,7 @@ services:
     title: Carbon Laser Peel
     category: Laser Treatments
     booking_title: Book a Carbon Laser Peel in Da Nang
-    seo_title: 'Carbon Laser Peel in Da Nang (Hollywood Peel): {price} | Neva Beauty'
+    seo_title: Carbon Laser Peel in Da Nang (Hollywood Peel) | Neva Beauty
     seo_desc: Carbon laser peel in Da Nang at Neva Beauty, used for enlarged pores and oily skin. A session
       takes 30 minutes; a course is 3–5 treatments. Message us to book.
     intro: 'The carbon laser peel at Neva Beauty, a beauty center in Da Nang, is a device-based treatment

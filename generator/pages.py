@@ -195,8 +195,9 @@ def build_service(ctx, service_id):
     _prepare_service_texts(ctx, svc, hint, page)
     if svc.get("faq"):
         nodes.append(schema.faq_node(svc["faq"]))
-    # {price} в заголовке выдачи — та же цена «от …», что в строке под h1 и в ответе
-    # «Сколько стоит»: сменилась цена в prices.json — заголовок пересоберётся сам.
+    # Заголовок выдачи может содержать {price} — ту же цену «от …», что в строке под h1.
+    # С 06.12.2026 цен в заголовках нет (решение владельца: возврат к заголовкам до 25.11);
+    # подстановка оставлена, чтобы {price} в заголовке не ушёл на сайт как есть.
     page.update({"seo_title": fill_tokens(svc["seo_title"], content_tokens(hint)),
                  "seo_desc": svc["seo_desc"],
                  "schema_json": ctx.schema(nodes),

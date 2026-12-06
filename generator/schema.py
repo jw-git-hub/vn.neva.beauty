@@ -69,8 +69,6 @@ def business_nodes(site, languages):
     }
     if b.get("same_as"):
         organization["sameAs"] = b["same_as"]
-    if b.get("legal_name"):
-        organization["legalName"] = b["legal_name"]
 
     business = {
         "@type": b.get("type", "BeautySalon"),

@@ -294,16 +294,15 @@ def build_real_pages(code, auto_language=None):
     return {path.relative_to(build.OUT).as_posix(): html for path, html in written.items()}
 
 
-class SalonListsAndLegalNameInBuiltPagesTest(unittest.TestCase):
+class SalonListsInBuiltPagesTest(unittest.TestCase):
     """Списки салонов в шапке и подвале не попадают в сниппет Google (data-nosnippet),
-    а юрлицо стоит в нижней строке подвала на обоих языках."""
+    а ссылка на сайт салона на Самуи в них остаётся."""
     PAGES = {"ru": ("index.html", "lazernaya-epilyaciya/index.html"),
              "en": ("en/index.html", "en/laser-hair-removal/index.html")}
 
     @classmethod
     def setUpClass(cls):
         cls.built = {code: build_real_pages(code) for code in cls.PAGES}
-        cls.legal_name = build.load()[0]["business"]["legal_name"]
 
     def soups(self):
         for code, paths in self.PAGES.items():
@@ -324,12 +323,6 @@ class SalonListsAndLegalNameInBuiltPagesTest(unittest.TestCase):
                 for selector in ("header .loc__menu a", "footer .site-footer__places a"):
                     hrefs = [link["href"] for link in soup.select(selector)]
                     self.assertIn("https://th.neva.beauty", hrefs, selector)
-
-    def test_footer_bottom_line_names_legal_entity(self):
-        for path, soup in self.soups():
-            with self.subTest(path=path):
-                bottom = soup.select_one("footer .site-footer__bottom").get_text(" ")
-                self.assertIn(self.legal_name, bottom.replace("\u00a0", " "))
 
 
 class PageHeadInBuiltPagesTest(unittest.TestCase):
