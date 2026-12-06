@@ -54,6 +54,15 @@ class RussianRulesTest(unittest.TestCase):
         self.assertEqual(bound("стоит 2 500 000 đ за глаза", "ru"),
                          f"стоит 2{NBSP}500{NBSP}000{NBSP}đ за{NBSP}глаза")
 
+    def test_price_range_breaks_only_after_the_dash(self):
+        range_text = "3 000 000 – 3 900 000 đ"
+        expected = f"3{NBSP}000{NBSP}000{NBSP}– 3{NBSP}900{NBSP}000{NBSP}đ"
+        for language in ("ru", "en"):
+            with self.subTest(language=language):
+                self.assertEqual(bound(range_text, language), expected)
+                self.assertEqual(bound(f"<td>{range_text}</td>", language),
+                                 f"<td>{expected}</td>")
+
     def test_number_stays_with_unit(self):
         self.assertEqual(bound("30 минут, 8 сеансов, 5 см", "ru"),
                          f"30{NBSP}минут, 8{NBSP}сеансов, 5{NBSP}см")

@@ -17,6 +17,12 @@ SECTIONS = [
     ]},
 ]
 SINGLE = [{"items": [{"name": "Карбоновый пилинг", "desc": "", "price": "1 100 000 đ"}]}]
+HAIR = [{"section": "Цены", "items": [
+    {"name": "Короткие волосы", "desc": "1 час", "price": "1 600 000 – 2 080 000 đ"},
+    {"name": "Средние волосы", "desc": "2 часа", "price": "2 300 000 – 2 990 000 đ"},
+    {"name": "Длинные волосы", "desc": "2 часа 30 минут", "price": "3 000 000 – 3 900 000 đ"},
+]}]
+ONE_HAIR_RANGE = [{"items": [{"name": "Волосы", "desc": "", "price": "1 600 000 – 2 080 000 đ"}]}]
 
 
 def from_ru(price):
@@ -33,9 +39,78 @@ class PriceValueTest(unittest.TestCase):
     def test_empty_price_is_none(self):
         self.assertIsNone(pricing.price_value("  "))
 
-    def test_range_is_error(self):
+    def test_hyphen_instead_of_dash_is_error(self):
         with self.assertRaisesRegex(ValueError, "Непонятная цена"):
-            pricing.price_value("1 000 000 – 2 000 000 đ")
+            pricing.price_value("1 000 000 - 2 000 000 đ")
+
+
+class PriceRangeParseTest(unittest.TestCase):
+    RANGE = "1 600 000 – 2 080 000 đ"
+
+    def test_range_gives_both_bounds(self):
+        self.assertEqual(pricing.parse_price(self.RANGE), pricing.PriceBounds(1600000, 2080000))
+
+    def test_single_price_has_no_upper_bound(self):
+        self.assertEqual(pricing.parse_price("1 500 000 đ"), pricing.PriceBounds(1500000, None))
+
+    def test_empty_price_is_none(self):
+        self.assertIsNone(pricing.parse_price(""))
+
+    def test_price_value_of_range_is_lower_bound(self):
+        self.assertEqual(pricing.price_value(self.RANGE), 1600000)
+
+    def test_ceiling_of_range_is_upper_bound(self):
+        self.assertEqual(pricing.price_ceiling(self.RANGE), 2080000)
+
+    def test_ceiling_of_single_price_is_the_price(self):
+        self.assertEqual(pricing.price_ceiling("1 500 000 đ"), 1500000)
+
+    def test_ceiling_of_empty_price_is_none(self):
+        self.assertIsNone(pricing.price_ceiling(""))
+
+    def test_is_range(self):
+        self.assertTrue(pricing.is_price_range(self.RANGE))
+        self.assertFalse(pricing.is_price_range("1 500 000 đ"))
+        self.assertFalse(pricing.is_price_range(""))
+
+    def test_equal_bounds_are_allowed(self):
+        self.assertEqual(pricing.parse_price("1 000 000 – 1 000 000 đ"),
+                         pricing.PriceBounds(1000000, 1000000))
+
+    def test_lower_bound_text_keeps_the_writing_of_the_number(self):
+        self.assertEqual(pricing.lower_price_text(self.RANGE), "1 600 000 đ")
+        self.assertEqual(pricing.lower_price_text(" 1 500 000 đ "), "1 500 000 đ")
+
+    def test_every_other_writing_of_a_range_is_an_error(self):
+        wrong = ["1 600 000 - 2 080 000 đ",       # дефис вместо тире
+                 "1 600 000 — 2 080 000 đ",       # длинное тире
+                 "1 600 000–2 080 000 đ",         # без пробелов вокруг тире
+                 "1 600 000 –2 080 000 đ",        # пробел только перед тире
+                 "1 600 000  –  2 080 000 đ",     # по два пробела
+                 "1 600 000 đ – 2 080 000 đ",     # đ дважды
+                 "1 600 000 – 2 080 000đ",        # đ без пробела
+                 "1 600 000 – 2 080 000",         # нет валюты
+                 "1 600 000 – đ",                 # нет верхней границы
+                 "– 2 080 000 đ",                 # нет нижней границы
+                 "1 600 000 – 2 080 000 – 3 000 000 đ",
+                 "1 600 000\u00a0– 2 080 000 đ",   # неразрывный пробел вместо обычного
+                 "от 1 600 000 до 2 080 000 đ"]
+        for price in wrong:
+            with self.subTest(price=price):
+                with self.assertRaisesRegex(ValueError, "Непонятная цена"):
+                    pricing.price_value(price)
+
+    def test_error_names_the_right_form(self):
+        with self.assertRaisesRegex(ValueError, "1 600 000 – 2 080 000 đ"):
+            pricing.price_value("1 600 000 - 2 080 000 đ")
+
+    def test_lower_bound_above_upper_is_error(self):
+        with self.assertRaisesRegex(ValueError, "нижняя граница больше верхней"):
+            pricing.price_value("2 080 000 – 1 600 000 đ")
+
+    def test_addon_cannot_be_a_range(self):
+        with self.assertRaisesRegex(ValueError, "вилкой быть не может"):
+            pricing.price_value("+350 000 – 500 000 đ")
 
 
 class AddonTest(unittest.TestCase):
@@ -57,6 +132,10 @@ class AggregateTest(unittest.TestCase):
     def test_no_prices_is_none(self):
         self.assertIsNone(pricing.price_aggregate([], "VND"))
 
+    def test_range_positions_give_lowest_lower_and_highest_upper_bound(self):
+        self.assertEqual(pricing.price_aggregate(HAIR, "VND"),
+                         {"low": 1600000, "high": 3900000, "count": 3, "currency": "VND"})
+
 
 class SummaryTest(unittest.TestCase):
     def test_several_prices_give_minimum_marked_as_range(self):
@@ -74,6 +153,12 @@ class SummaryTest(unittest.TestCase):
     def test_no_prices_is_none(self):
         self.assertIsNone(pricing.price_summary([]))
 
+    def test_range_positions_give_lower_bound_of_the_cheapest(self):
+        self.assertEqual(pricing.price_summary(HAIR), ("1 600 000 đ", True))
+
+    def test_single_range_position_is_still_marked_as_range(self):
+        self.assertEqual(pricing.price_summary(ONE_HAIR_RANGE), ("1 600 000 đ", True))
+
 
 class HintTest(unittest.TestCase):
     def test_several_prices_give_from_minimum(self):
@@ -84,6 +169,16 @@ class HintTest(unittest.TestCase):
 
     def test_no_prices_is_none(self):
         self.assertIsNone(pricing.price_hint([], from_ru))
+
+    def test_range_positions_give_from_lower_bound(self):
+        self.assertEqual(pricing.price_hint(HAIR, from_ru), "от 1 600 000 đ")
+
+    def test_single_range_position_gives_from_lower_bound(self):
+        self.assertEqual(pricing.price_hint(ONE_HAIR_RANGE, from_ru), "от 1 600 000 đ")
+
+    def test_upper_bound_never_leaves_the_price_list(self):
+        for sections in (HAIR, ONE_HAIR_RANGE):
+            self.assertNotIn("2 080 000", pricing.price_hint(sections, from_ru))
 
     def test_from_label_comes_from_caller(self):
         self.assertEqual(pricing.price_hint(SECTIONS, lambda price: f"from {price}"),
@@ -99,6 +194,16 @@ class PopularPriceTest(unittest.TestCase):
         name = "КОМБО 1 (подмышки, голени)"
         self.assertEqual(pricing.popular_price({"epil": SECTIONS}, "epil", name, from_ru),
                          "1 600 000 đ")
+
+    def test_range_position_gives_from_lower_bound(self):
+        self.assertEqual(pricing.popular_price({"hair": HAIR}, "hair", "Средние волосы", from_ru),
+                         "от 2 300 000 đ")
+
+    def test_same_name_with_different_ranges_gives_from_lowest_lower_bound(self):
+        sections = [{"items": [{"name": "Лоб", "price": "300 000 – 400 000 đ"}]},
+                    {"items": [{"name": "Лоб", "price": "200 000 – 900 000 đ"}]}]
+        self.assertEqual(pricing.popular_price({"epil": sections}, "epil", "Лоб", from_ru),
+                         "от 200 000 đ")
 
     def test_missing_position_is_error(self):
         with self.assertRaisesRegex(ValueError, "нет позиции"):
@@ -117,6 +222,19 @@ class OfferSectionsTest(unittest.TestCase):
 
     def test_default_title_for_unnamed_section(self):
         self.assertEqual(pricing.offer_sections(SINGLE, "Цены")[0]["title"], "Цены")
+
+    def test_range_position_carries_both_bounds(self):
+        self.assertEqual(pricing.offer_sections(HAIR, "Цены"), [
+            {"title": "Цены", "items": [
+                {"name": "Короткие волосы", "desc": "1 час", "price": 1600000, "price_max": 2080000},
+                {"name": "Средние волосы", "desc": "2 часа", "price": 2300000, "price_max": 2990000},
+                {"name": "Длинные волосы", "desc": "2 часа 30 минут", "price": 3000000,
+                 "price_max": 3900000}]}])
+
+    def test_single_price_position_has_no_upper_bound_key(self):
+        for section in pricing.offer_sections(SECTIONS, "Цены"):
+            for item in section["items"]:
+                self.assertNotIn("price_max", item)
 
 
 class CompareRowsTest(unittest.TestCase):
@@ -150,6 +268,11 @@ class ComboTest(unittest.TestCase):
         self.assertFalse(view[0]["items"][1]["is_combo"])
         self.assertEqual(view[0]["section"], "Цены - Женщины")
         self.assertEqual(SECTIONS, source)
+
+    def test_price_view_marks_ranges(self):
+        items = pricing.price_view(HAIR + SINGLE)
+        self.assertTrue(all(item["is_range"] for item in items[0]["items"]))
+        self.assertFalse(items[1]["items"][0]["is_range"])
 
 
 
@@ -204,6 +327,7 @@ class CheapestPositionNamedInFaqTest(unittest.TestCase):
                                         "Карбоновый лазерный пилинг", "")},
         "morpheus-8-rf-lifting": {("morpheus-8-rf-lifting", SINGLE_SECTION, "Кисти", "")},
         "fotoomolozhenie-m22": {("fotoomolozhenie-m22", SINGLE_SECTION, "Кисти рук", "")},
+        "tokio-inkarami": {("tokio-inkarami", SINGLE_SECTION, "Короткие волосы", "1 час")},
         "korrekciya-figury": {("ultrazvukovaya-kavitaciya", SINGLE_SECTION, "УЗ-кавитация",
                                ONE_SESSION)},
         "lifting-i-omolozhenie": {("morpheus-8-rf-lifting", SINGLE_SECTION, "Глаза", "")},

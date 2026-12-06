@@ -26,13 +26,13 @@ home:
   - q: What languages do you speak?
     a: At Neva Beauty, a beauty center in Da Nang, service is provided in Russian and English.
   - q: What treatments does Neva Beauty offer?
-    a: Neva Beauty in Da Nang offers device-based treatments, <a href="/lazernaya-epilyaciya/">laser hair
-      removal</a> and the <a href="/karbonovyy-lazernyy-piling/">carbon laser peel</a>, <a href="/lifting-i-omolozhenie/">non-surgical
+    a: Neva Beauty in Da Nang offers device-based treatments; <a href="/lazernaya-epilyaciya/">laser hair
+      removal</a> and the <a href="/karbonovyy-lazernyy-piling/">carbon laser peel</a>; <a href="/lifting-i-omolozhenie/">non-surgical
       lifting and rejuvenation</a> (<a href="/smas-lifting/">HIFU</a>, <a href="/morpheus-8-rf-lifting/">Morpheus8</a>,
-      <a href="/fotoomolozhenie-m22/">M22 photorejuvenation</a>), <a href="/esteticheskaya-kosmetologiya-i-uhod/">facials</a>
-      and <a href="/korrekciya-figury/">non-surgical body contouring</a> (<a href="/lpg-massazh/">LPG massage</a>,
+      <a href="/fotoomolozhenie-m22/">M22 photorejuvenation</a>); <a href="/esteticheskaya-kosmetologiya-i-uhod/">facials</a>;
+      <a href="/korrekciya-figury/">non-surgical body contouring</a> (<a href="/lpg-massazh/">LPG massage</a>,
       <a href="/endosfera-terapiya/">Endosphere therapy</a>, <a href="/ultrazvukovaya-kavitaciya/">ultrasonic
-      cavitation</a>).
+      cavitation</a>); and <a href="/tokio-inkarami/">Tokio Inkarami hair repair</a>.
   - q: What currency are the prices in?
     a: Neva Beauty prices are listed in Vietnamese dong (đ, VND). You'll find the current price of each
       treatment on its own page.
@@ -223,6 +223,14 @@ categories:
     masks for your skin type. Prices in VND. Message us to book.'
   intro: 'Neva Beauty''s skincare programs restore the skin barrier and bring back the skin''s natural glow:
     comprehensive care that neutralizes the effects of the tropical sun and humidity.'
+- title: Hair
+  nav_label: Hair
+  seo_title: 'Hair Treatments in Da Nang: Tokio Inkarami | Neva Beauty'
+  seo_desc: 'Hair treatments in Da Nang at Neva Beauty: Tokio Inkarami, a Japanese repair treatment for bleached,
+    color-treated and weakened hair. Message us to book.'
+  intro: Neva Beauty, a beauty center in Da Nang, offers Tokio Inkarami, a Japanese hair repair treatment.
+    It works on the hair structure from within and helps bring back softness and shine, including after
+    exposure to the sun, seawater and Da Nang's humidity.
 services:
   lpg-massazh:
     title: LPG Massage
@@ -908,3 +916,66 @@ services:
         target="_blank" rel="noopener">WhatsApp</a>, <a href="{telegram}" target="_blank" rel="noopener">Telegram</a>
         or <a href="{instagram}" target="_blank" rel="noopener">Instagram</a>. Visits are by appointment
         only, and service is provided in Russian and English. A consultation with the aesthetician costs {consultation_price}; if you have a treatment, the consultation is included in the treatment price.
+  tokio-inkarami:
+    title: Tokio Inkarami
+    category: Hair
+    booking_title: Book a Tokio Inkarami Treatment in Da Nang
+    seo_title: 'Tokio Inkarami Hair Treatment in Da Nang | Neva Beauty'
+    seo_desc: Tokio Inkarami hair repair in Da Nang at Neva Beauty for bleached, color-treated and weakened
+      hair. It takes 1 hour to 2 hours 30 minutes. Message us to book.
+    intro: 'Tokio Inkarami at Neva Beauty, a beauty center in Da Nang, is a Japanese deep-repair hair treatment:
+      its formula works on the hair structure from within and helps give hair back its softness
+      and shine. Tokio Inkarami is most often chosen for bleached, color-treated and weakened hair, including
+      hair stressed by the sun, seawater and Da Nang''s humidity. The treatment takes 1 hour for short hair,
+      2 hours for medium-length hair and 2 hours 30 minutes for long hair.'
+    benefits_title: How Is Tokio Inkarami Different from Ordinary Hair Care?
+    benefits:
+    - title: How Does Tokio Inkarami Work?
+      text: The Tokio Inkarami formula penetrates the hair cortex and cuticle and works on the hair structure,
+        not just the surface.
+    - title: Who Is Tokio Inkarami For?
+      text: Tokio Inkarami suits all hair types, but it is most often chosen for bleached and color-treated
+        hair, as well as hair weakened by styling and high heat.
+    - title: Does It Help after the Sea and Sun?
+      text: Yes. The Tokio Inkarami formula works on the hair structure and coats the hair with a protective
+        film that helps reduce the effects of sun, seawater and wind. In Da Nang, hair is exposed to all three
+        every day.
+    - title: What Changes after the Treatment?
+      text: After Tokio Inkarami, the hair cuticle is smoothed down, and hair typically becomes softer, shinier
+        and easier to style.
+    price_title: How Much Does Tokio Inkarami Cost in Da Nang?
+    price_lead: Tokio Inkarami at Neva Beauty in Da Nang costs {price}; the price and duration of the treatment
+      depend on your hair length. Prices are listed in Vietnamese dong (đ).
+    faq:
+    - q: How is Tokio Inkarami different from keratin straightening?
+      a: 'Tokio Inkarami at Neva Beauty, a beauty center in Da Nang, is a repair treatment: it works on the
+        hair structure and does not straighten or reshape the hair. Keratin straightening and hair botox,
+        by contrast, straighten the hair and get rid of frizz. Choose based on your goal: brittle, dry hair
+        calls for Tokio Inkarami, while frizz and unmanageable volume call for straightening.'
+    - q: How long does the effect of Tokio Inkarami last?
+      a: 'How long the effect of Tokio Inkarami lasts varies from person to person: it depends on the initial
+        condition of your hair, how often you wash it and your home care. The result lasts longer on hair
+        that is not bleached again and is washed with a gentle sulfate-free shampoo. Neva Beauty, a beauty
+        center in Da Nang, helps you choose this kind of home care right after the treatment.'
+    - q: How long does a Tokio Inkarami treatment take?
+      a: A Tokio Inkarami treatment at Neva Beauty, a beauty center in Da Nang, takes from 1 hour to 2 hours
+        30 minutes, depending on the length of your hair. Short hair takes 1 hour, medium-length hair 2 hours
+        and long hair 2 hours 30 minutes, as shown in the center's price list. The price of the treatment
+        also depends on your hair length.
+    - q: Where can I get Tokio Inkarami in Da Nang?
+      a: 'In Da Nang, Vietnam, you can get Tokio Inkarami at Neva Beauty: the beauty center works by appointment
+        only, and service is provided in Russian and English. The center is on Google Maps, and the link to
+        its listing is on the <a href="/zapis/">booking page</a>. We''ll share the exact address and directions
+        when you book via <a href="{whatsapp}" target="_blank" rel="noopener">WhatsApp</a> or <a href="{telegram}"
+        target="_blank" rel="noopener">Telegram</a>.'
+    - q: How much does Tokio Inkarami cost in Da Nang?
+      a: 'Tokio Inkarami at Neva Beauty, a beauty center in Da Nang, costs {price} (short hair, 1 hour). The
+        price depends on your hair length: short, medium-length and long hair each have their own price range,
+        and the longer the hair, the more the treatment costs and the longer it takes. All prices are listed
+        in Vietnamese dong (đ) in the price list on this page.'
+    - q: How do I book a Tokio Inkarami treatment?
+      a: 'You can book a Tokio Inkarami treatment at Neva Beauty, a beauty center in Da Nang, via <a href="{whatsapp}"
+        target="_blank" rel="noopener">WhatsApp</a>, <a href="{telegram}" target="_blank" rel="noopener">Telegram</a>
+        or <a href="{instagram}" target="_blank" rel="noopener">Instagram</a>. Visits are by appointment
+        only, and service is provided in Russian and English. In your message, say whether your hair is short,
+        medium-length or long: the price and duration of the treatment depend on your hair length.'

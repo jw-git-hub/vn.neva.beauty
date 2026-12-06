@@ -76,3 +76,59 @@ class BeautySalonNodeTest(unittest.TestCase):
                 self.assertEqual(salon_same_as, business["same_as"] + [business["maps_url"]])
                 self.assertEqual(nodes["BeautySalon"]["hasMap"], business["maps_url"])
                 self.assertNotIn(business["maps_url"], nodes["Organization"]["sameAs"])
+
+
+CATALOG_NAME = "Tokio Inkarami — цены"
+VND = "VND"
+
+
+class OfferNodeTest(unittest.TestCase):
+    """Позиции прайса в JSON-LD: цена одним числом — price и priceCurrency (как раньше,
+    байт в байт), вилка — priceSpecification вместо price."""
+    SINGLE = {"name": "Лоб", "desc": "", "price": 150000}
+    RANGE = {"name": "Короткие волосы", "desc": "1 час", "price": 1600000, "price_max": 2080000}
+
+    @staticmethod
+    def offers_of(items):
+        node = schema.offer_catalog_node(CATALOG_NAME, [{"title": "Цены", "items": items}], VND)
+        return node["itemListElement"]
+
+    def test_single_price_offer_is_unchanged_byte_for_byte(self):
+        offer = self.offers_of([self.SINGLE])[0]
+        self.assertEqual(
+            json.dumps(offer, ensure_ascii=False),
+            '{"@type": "Offer", "price": 150000, "priceCurrency": "VND", '
+            '"itemOffered": {"@type": "Service", "name": "Лоб"}}')
+
+    def test_single_price_offer_with_description_is_unchanged_byte_for_byte(self):
+        offer = self.offers_of([{**self.SINGLE, "desc": "1 сеанс"}])[0]
+        self.assertEqual(
+            json.dumps(offer, ensure_ascii=False),
+            '{"@type": "Offer", "price": 150000, "priceCurrency": "VND", '
+            '"itemOffered": {"@type": "Service", "name": "Лоб", "description": "1 сеанс"}, '
+            '"description": "1 сеанс"}')
+
+    def test_range_offer_has_price_specification_instead_of_price(self):
+        offer = self.offers_of([self.RANGE])[0]
+        self.assertEqual(offer, {
+            "@type": "Offer",
+            "priceSpecification": {"@type": "PriceSpecification", "minPrice": 1600000,
+                                   "maxPrice": 2080000, "priceCurrency": VND},
+            "itemOffered": {"@type": "Service", "name": "Короткие волосы", "description": "1 час"},
+            "description": "1 час"})
+        self.assertNotIn("price", offer)
+
+    def test_aggregate_offer_takes_lowest_lower_and_highest_upper_bound(self):
+        node = schema._offers_node({"low": 1600000, "high": 3900000, "count": 3, "currency": VND})
+        self.assertEqual(node, {"@type": "AggregateOffer", "priceCurrency": VND,
+                                "lowPrice": 1600000, "highPrice": 3900000, "offerCount": 3})
+
+    def test_single_position_with_range_is_offer_with_price_specification(self):
+        node = schema._offers_node({"low": 1600000, "high": 2080000, "count": 1, "currency": VND})
+        self.assertEqual(node, {"@type": "Offer", "priceSpecification": {
+            "@type": "PriceSpecification", "minPrice": 1600000, "maxPrice": 2080000,
+            "priceCurrency": VND}})
+
+    def test_single_position_with_one_price_is_plain_offer(self):
+        node = schema._offers_node({"low": 150000, "high": 150000, "count": 1, "currency": VND})
+        self.assertEqual(node, {"@type": "Offer", "price": 150000, "priceCurrency": VND})

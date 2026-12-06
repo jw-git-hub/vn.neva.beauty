@@ -95,7 +95,7 @@ the production domain.</sub>
 
 ## 🎯 What the site solves for the business
 
-**Every service is findable on its own.** Four categories, eleven services,
+**Each service can be found in search on its own.** Five categories, twelve services,
 each with its own page carrying a description, prices and answers to common
 questions. A search for "SMAS lifting Da Nang" now lands on exactly that page —
 not on a line item in a general service list.
@@ -151,7 +151,7 @@ the right site instead of closing the tab.
 
 ## 🧭 What's on the site
 
-**4 categories · 11 services**, pages generated from the taxonomy automatically:
+**5 categories · 12 services**, pages generated from the taxonomy automatically:
 
 | Category | Services |
 |---|---|
@@ -159,12 +159,13 @@ the right site instead of closing the tab.
 | **Lifting & rejuvenation** | SMAS lifting · Morpheus 8 (RF) · M22 photorejuvenation |
 | **Laser procedures** | laser hair removal · tattoo removal · permanent makeup removal · carbon laser peel |
 | **Skincare & cosmetology** | aesthetic cosmetology and facial care |
+| **Hair** | Tokio Inkarami hair repair |
 
-**Each language has 16 pages**: the home page, three category pages, 11 services and a booking
-page (`/zapis/`, `/en/booking/`) — one "Book" link for the Google Maps listing and Instagram. The
-fourth category, "Skincare & cosmetology", consists of a single service and has no page
-of its own: in the menu it leads straight to that service. On top of that, each language
-has a privacy policy and a 404 page. English URLs live under `/en/` and are written in
+**Each language version has 17 pages**: the home page, three category pages, 12 service pages and a booking
+page (`/zapis/`, `/en/booking/`), which the "Book" links in the Google Maps listing and on Instagram
+point to. The fourth and fifth categories, "Skincare & cosmetology" and "Hair", each consist of a single
+service and have no page of their own: in the menu they lead straight to the service. On top of that, each
+language version has a privacy policy and a 404 page. English URLs live under `/en/` and are written in
 English: `/en/laser-hair-removal/` instead of `/lazernaya-epilyaciya/`.
 
 ---

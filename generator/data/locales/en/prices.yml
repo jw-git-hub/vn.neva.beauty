@@ -107,6 +107,11 @@ names:
   'Шея + декольте': 'Neck + decollete'
   'Кисти рук': 'Hands'
 
+  # Tokio Inkarami
+  'Короткие волосы': 'Short hair'
+  'Средние волосы': 'Medium-length hair'
+  'Длинные волосы': 'Long hair'
+
 descs:
   # «{0} сеанс» в прайсе всегда с 1, «{0} сеансов» — с 5 и 10.
   '{0} сеанс': '{0} session'
@@ -122,3 +127,7 @@ descs:
   'Скулы + щеки + подчелюстная зона + верхняя треть шеи': 'Cheekbones + cheeks + under-jaw area + upper third of the neck'
   'Зависит от размера и вида шрама': 'Depends on the size and type of scar'
   'Лечение акне': 'Acne treatment'
+  # Tokio Inkarami: длительность процедуры по длине волос («1 час», «2 часа», «2 часа 30 минут»).
+  '{0} час': '{0} hour'
+  '{0} часа': '{0} hours'
+  '{0} часа {1} минут': '{0} hours {1} minutes'

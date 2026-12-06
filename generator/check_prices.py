@@ -20,7 +20,7 @@ import yaml
 from bs4 import BeautifulSoup
 
 # Модули сборки — только для названий на языке страницы (накладка текстов и словарь
-# прайса). Разбор цен тест держит своей копией: price_number, is_addon, price_hint ниже.
+# прайса). Разбор цен тест держит своей копией: price_bounds, price_number, is_addon, price_hint ниже.
 import locales
 import pricing
 import translation
@@ -34,6 +34,7 @@ SITE = yaml.safe_load((ROOT / "data" / "site.yml").read_text(encoding="utf-8"))
 CURRENCY = SITE["business"].get("currency")
 JSON_LD_RE = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.S)
 PRICE_RE = re.compile(r"^\+?\d[\d ]*đ$")
+RANGE_RE = re.compile(r"^(\d+(?: \d+)*) – (\d+(?: \d+)*) đ$")  # вилка: «1 600 000 – 2 080 000 đ»
 LOCALE_CODES = SITE.get("locales")
 HOME_FILE = "index.html"
 POPULAR_MISMATCH = "POPULAR MISMATCH «{key}»: ожидалось {expected!r}, на главной {rendered!r}"
@@ -93,18 +94,53 @@ def clean(s):
     return re.sub(r"\s+", " ", s).strip()
 
 
-# price_number и is_addon — НАМЕРЕННАЯ копия логики generator/pricing.py, а не импорт из неё (как и вообще из модулей сборки).
+# price_bounds, price_number и is_addon — НАМЕРЕННАЯ копия логики generator/pricing.py, а не импорт из неё (как и вообще из модулей сборки).
 # Тест обязан считать эталон независимо от проверяемого кода: с импортом любая ошибка
 # разбора цены сойдётся сама с собой и тест останется зелёным. Не «устранять дублирование».
 
-def price_number(price):
-    """«1 500 000 đ» → 1500000. Пустая цена — None, любая другая форма — ошибка."""
+def digits(text):
+    return int(re.sub(r"[^\d]", "", text))
+
+
+def price_bounds(price):
+    """«1 500 000 đ» → (1500000, 1500000); вилка «1 600 000 – 2 080 000 đ» → (1600000, 2080000).
+    Пустая цена — None, любая другая форма, как и вилка с нижней границей выше верхней, — ошибка."""
     text = price.strip()
     if not text:
         return None
+    range_match = RANGE_RE.match(text)
+    if range_match:
+        low, high = (digits(group) for group in range_match.groups())
+        if low > high:
+            raise ValueError(f"Вилка цены в prices.json: {price!r} — нижняя граница больше верхней")
+        return low, high
     if not PRICE_RE.match(text):
         raise ValueError(f"Непонятная цена в prices.json: {price!r}")
-    return int(re.sub(r"[^\d]", "", text))
+    return digits(text), digits(text)
+
+
+def price_number(price):
+    """Цена позиции числом: «1 500 000 đ» → 1500000, у вилки — нижняя граница, потому что
+    везде, где сайт пишет «от …», позиция стоит столько. Пустая цена — None."""
+    bounds = price_bounds(price)
+    return None if bounds is None else bounds[0]
+
+
+def price_ceiling(price):
+    """Верхняя граница вилки; у цены одним числом — она сама. Пустая цена — None."""
+    bounds = price_bounds(price)
+    return None if bounds is None else bounds[1]
+
+
+def is_range(price):
+    bounds = price_bounds(price)
+    return bounds is not None and RANGE_RE.match(price.strip()) is not None
+
+
+def lower_text(price):
+    """Цена после «от …»: у вилки — нижняя граница с валютой, иначе строка как есть."""
+    text = clean(price)
+    return f"{RANGE_RE.match(text).group(1)} đ" if is_range(text) else text
 
 
 def is_addon(item):
@@ -116,12 +152,15 @@ def is_addon(item):
 
 def price_hint(sections, view):
     """Цена услуги одной строкой: точная, если в прайсе она одна, иначе «от <минимальной>».
+    Позиция с вилкой стоит «от» своей нижней границы, верхняя граница сюда не попадает.
     Так цена услуги показывается вне прайс-листа — в сравнительной таблице."""
     values = [clean(it["price"]) for sec in sections for it in sec["items"]
               if not is_addon(it) and price_number(it["price"]) is not None]
     if not values:
         return None
-    return values[0] if len(set(values)) == 1 else view.format_from(min(values, key=price_number))
+    if len(set(values)) == 1 and not is_range(values[0]):
+        return values[0]
+    return view.format_from(lower_text(min(values, key=price_number)))
 
 
 @lru_cache(maxsize=None)
@@ -267,8 +306,31 @@ def report_positions(main_view, view):
 
 # ---------- цены в JSON-LD ----------
 
+def expected_offer_price(price):
+    """Цена и валюта Offer'а в разметке: (число, валюта) для цены одним числом; у вилки
+    валюта внутри цены — ((minPrice, maxPrice, валюта), None). Так одиночная price
+    не может сойтись с вилкой."""
+    if is_range(price):
+        return (price_number(price), price_ceiling(price), CURRENCY), None
+    return price_number(price), CURRENCY
+
+
+def rendered_offer_price(offer):
+    """Цена и валюта Offer'а на странице в том же виде: price и priceCurrency либо
+    priceSpecification вместо них. Offer, у которого есть и price, и priceSpecification, —
+    расхождение: возвращается метка, эталону не равная."""
+    specification = offer.get("priceSpecification")
+    if specification is None:
+        return offer.get("price"), offer.get("priceCurrency")
+    if "price" in offer or specification.get("@type") != "PriceSpecification":
+        return ("price вместе с priceSpecification", offer.get("price"), specification), None
+    return (specification.get("minPrice"), specification.get("maxPrice"),
+            specification.get("priceCurrency")), None
+
+
 def expected_offers(view):
-    """Эталон каталога: позиции с числовой ценой, кроме доплат и товаров.
+    """Эталон каталога: позиции с числовой ценой, кроме доплат и товаров. Цена позиции —
+    число, у вилки — обе границы (см. expected_offer_price).
     Отбор тот же, что у диапазона: цену, которую нельзя заплатить за саму
     услугу, разметка утверждать не должна. Пустые после отбора разделы
     выпадают — как в pricing.offer_sections, иначе разъедутся номера разделов."""
@@ -276,13 +338,13 @@ def expected_offers(view):
     for slug, sections in view.prices.items():
         index = 0
         for sec in sections:
-            kept = [(clean(it["name"]), clean(it.get("desc", "")), value)
+            kept = [(clean(it["name"]), clean(it.get("desc", "")), it["price"])
                     for it in sec["items"] if not is_addon(it)
-                    and (value := price_number(it["price"])) is not None]
+                    and price_number(it["price"]) is not None]
             if not kept:
                 continue
             for name, desc, price in kept:
-                cnt[(slug, index, name, desc, price, CURRENCY)] += 1
+                cnt[(slug, index, name, desc, *expected_offer_price(price))] += 1
             index += 1
     return cnt
 
@@ -297,7 +359,7 @@ def rendered_offers(view):
             if desc != clean(offered.get("description", "")):
                 mismatched.append((slug, offered.get("name"), desc))
             cnt[(slug, index, clean(offered.get("name", "")), desc,
-                 offer.get("price"), offer.get("priceCurrency"))] += 1
+                 *rendered_offer_price(offer))] += 1
     return cnt, mismatched
 
 
@@ -312,7 +374,8 @@ def expected_popular(view):
                    for it in sec["items"] if it["name"] == item["name"]]
         if not matches:
             sys.exit(f"«Популярное»: в прайсе {item['slug']} нет позиции {item['name']!r}")
-        price = matches[0] if len(set(matches)) == 1 else view.format_from(min(matches, key=price_number))
+        price = (matches[0] if len(set(matches)) == 1 and not is_range(matches[0])
+                 else view.format_from(lower_text(min(matches, key=price_number))))
         result[clean(view.prices_name(item["slug"], item["name"]))] = price
     return result
 
@@ -378,19 +441,21 @@ def rendered_compare(view):
 
 
 def expected_aggregates():
-    """Эталон диапазона: min/max/кол-во по позициям без доплат."""
+    """Эталон диапазона по позициям без доплат: наименьшая нижняя граница, наибольшая
+    верхняя (у цены одним числом обе совпадают) и количество позиций."""
     result = {}
     for slug, sections in PRICES.items():
-        values = [v for sec in sections for it in sec["items"]
-                  if not is_addon(it) and (v := price_number(it["price"])) is not None]
-        if values:
-            result[slug] = (min(values), max(values), len(values), CURRENCY)
+        prices = [it["price"] for sec in sections for it in sec["items"]
+                  if not is_addon(it) and price_number(it["price"]) is not None]
+        if prices:
+            result[slug] = (min(map(price_number, prices)), max(map(price_ceiling, prices)),
+                            len(prices), CURRENCY)
     return result
 
 
 def rendered_aggregates(view):
     """Факт — цены услуги из Service.offers: AggregateOffer с диапазоном либо
-    обычный Offer, если позиция в прайсе одна. Обе формы приводим к общему виду
+    обычный Offer, если позиция в прайсе одна (вилка — Offer с priceSpecification). Обе формы приводим к общему виду
     (min, max, count, валюта) — тогда подмена одной формы другой всё равно всплывёт
     как расхождение с прайсом: у Offer count всегда 1, у диапазона — число позиций."""
     result = {}
@@ -399,7 +464,13 @@ def rendered_aggregates(view):
         if not offers:
             continue
         kind = offers.get("@type")
-        if kind == "Offer":
+        if kind == "Offer" and "priceSpecification" in offers:
+            if "price" in offers:
+                sys.exit(f"{slug}: Service.offers — Offer и с price, и с priceSpecification")
+            specification = offers["priceSpecification"]
+            result[slug] = (specification["minPrice"], specification["maxPrice"], 1,
+                            specification["priceCurrency"])
+        elif kind == "Offer":
             result[slug] = (offers["price"], offers["price"], 1, offers["priceCurrency"])
         elif kind == "AggregateOffer":
             result[slug] = (offers["lowPrice"], offers["highPrice"],

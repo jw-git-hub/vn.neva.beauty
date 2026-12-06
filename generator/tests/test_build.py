@@ -467,9 +467,10 @@ class ImageNamesTest(unittest.TestCase):
 
     def test_pages_link_only_to_existing_images_with_new_names(self):
         images_dir = build.OUT / "assets" / "img"
-        left_under_old_name = [page_id for page_id in self.english_slugs
-                               if (images_dir / f"{page_id}.webp").exists()
-                               or (images_dir / f"card-{page_id}.webp").exists()]
+        left_under_old_name = [page_id for page_id, slug in self.english_slugs.items()
+                               if slug != page_id
+                               and ((images_dir / f"{page_id}.webp").exists()
+                                    or (images_dir / f"card-{page_id}.webp").exists())]
         self.assertEqual(left_under_old_name, [])
         for path, html in self.pages.items():
             for name in re.findall(r"/assets/img/([\w.-]+\.webp)", html):

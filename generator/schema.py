@@ -187,18 +187,30 @@ def faq_node(faq):
     }
 
 
+def _price_range_specification(low, high, currency):
+    """Вилка цен как PriceSpecification: нижняя и верхняя граница с валютой."""
+    return {"@type": "PriceSpecification", "minPrice": low, "maxPrice": high,
+            "priceCurrency": currency}
+
+
+def _offer_price(item, currency):
+    """Цена Offer: одно число — price с валютой; вилка (в позиции есть price_max) —
+    без одиночной price, одним priceSpecification: единственная price утверждала бы
+    цену там, где её нет."""
+    if item.get("price_max") is None:
+        return {"price": item["price"], "priceCurrency": currency}
+    return {"priceSpecification": _price_range_specification(
+        item["price"], item["price_max"], currency)}
+
+
 def _offer(item, currency):
     """Одна позиция прайса как Offer: цена числом, название и описание — дословно.
+    Позиция с вилкой — Offer с priceSpecification вместо price (см. _offer_price).
     Описание дублируется на самом Offer: у доплат («Дополнительно к процедурам») это
     единственный признак надбавки, и он должен читаться там же, где цена, — иначе
     потребитель разметки примет надбавку за полную стоимость услуги."""
     offered = {"@type": "Service", "name": item["name"]}
-    offer = {
-        "@type": "Offer",
-        "price": item["price"],
-        "priceCurrency": currency,
-        "itemOffered": offered,
-    }
+    offer = {"@type": "Offer", **_offer_price(item, currency), "itemOffered": offered}
     if item.get("desc"):
         offered["description"] = item["desc"]
         offer["description"] = item["desc"]
@@ -229,7 +241,14 @@ def _offers_node(aggregate):
     Одна позиция в прайсе — обычный Offer. AggregateOffer с совпадающими
     lowPrice/highPrice и offerCount 1 формально валиден, но утверждает диапазон
     цен там, где цена ровно одна: потребитель разметки читает «от 1 100 000 до
-    1 100 000» и «предложений: 1». Диапазон осмысленен от двух позиций."""
+    1 100 000» и «предложений: 1». Диапазон осмысленен от двух позиций. Единственная
+    позиция с вилкой — Offer с priceSpecification: у неё границы разные."""
+    if aggregate["count"] == 1 and aggregate["low"] != aggregate["high"]:
+        return {
+            "@type": "Offer",
+            "priceSpecification": _price_range_specification(
+                aggregate["low"], aggregate["high"], aggregate["currency"]),
+        }
     if aggregate["count"] == 1:
         return {
             "@type": "Offer",
