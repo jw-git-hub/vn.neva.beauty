@@ -980,5 +980,5 @@ services:
         target="_blank" rel="noopener">WhatsApp</a>, <a href="{telegram}" target="_blank" rel="noopener">Telegram</a>
         or <a href="{instagram}" target="_blank" rel="noopener">Instagram</a>. Visits are by appointment
         only, and service is provided in Russian and English. In your message, say whether your hair is short,
-        medium-length or long, and how thick it is: the duration and price of the treatment depend on your
-        hair length, and where the price falls within the price range depends on your hair thickness.'
+        medium-length or long, and how thick it is: the duration of the treatment depends on your hair length,
+        and the price depends on your hair length and thickness.'
