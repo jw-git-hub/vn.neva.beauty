@@ -43,7 +43,7 @@
 .site-header::before{content:"";position:absolute;left:0;right:0;bottom:100%;
   height:120px;background:inherit;pointer-events:none}
 .site-header__inner{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);min-height:var(--header-min)}
-@media(min-width:1024px){.site-header__inner{gap:var(--sp-6)}}
+@media(min-width:1200px){.site-header__inner{gap:var(--sp-6)}}
 .site-header__logo{color:var(--ink)}
 .brand-mark__name:hover{color:var(--rose)}
 
@@ -64,7 +64,7 @@
 
 /* ===== ПЕРЕКЛЮЧАТЕЛЬ САЛОНОВ ===== */
 /* Строка города в замке — единственное место в шапке, где переключателю хватило
-   места: втроём логотип, меню и кнопка записи требуют 1077 px из 1024 доступных
+   места: логотип, меню и кнопка записи занимают шапку почти целиком
    (см. .site-header__cta), и отдельный пункт шапку бы сломал. Галочка добавляет
    к строке 10 px и не выходит за ширину названия над ней. */
 .loc{position:relative}
@@ -147,7 +147,7 @@
 
 /* desktop nav */
 .nav{display:none}
-@media(min-width:1024px){.nav{display:flex;align-items:center;gap:var(--sp-2)}}
+@media(min-width:1200px){.nav{display:flex;align-items:center;gap:var(--sp-2)}}
 .nav__link{position:relative;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-family:inherit;font-size:var(--fs-300);
   font-weight:500;color:var(--ink);padding:.5rem .75rem;border-radius:var(--radius);background:none;border:none;cursor:pointer;
   transition:color var(--t-fast) var(--ease)}
@@ -205,19 +205,26 @@
   .nav__sub::before{transition:none}
 }
 .site-header__cta{display:none}
-@media(min-width:1024px){.site-header__cta{display:inline-flex}}
+/* Шапка с меню вместо бургера — с 1200 px (решение владельца 07.12.2026: в меню
+   помещается седьмой пункт). Русская шапка с семью пунктами занимает 1152 px —
+   всю ширину контейнера — на минимальных зазорах 24 px, английская — с запасом
+   71 px. На 1024–1199 px остаётся бургер, как на узких экранах. Число 1200 стоит
+   во всех правилах шапки и меню (.site-header__inner, .nav, .site-header__cta,
+   .burger, .lang-pill, .drawer и .overlay): менять его только вместе;
+   generator/check_layout.py проверяет шапку на 1199 и 1200 px. */
+@media(min-width:1200px){.site-header__cta{display:inline-flex}}
 
 /* burger */
 .burger{display:inline-flex;flex-direction:column;justify-content:center;gap:5px;
   width:44px;height:44px;padding:10px;background:none;border:none;cursor:pointer}
 .burger span{display:block;height:2px;background:var(--ink);border-radius:2px;transition:all var(--t-fast) var(--ease)}
-@media(min-width:1024px){.burger{display:none}}
+@media(min-width:1200px){.burger{display:none}}
 
 /* ===== ПЕРЕКЛЮЧАТЕЛЬ ЯЗЫКА ===== */
 /* Пилюля — ссылка на ту же страницу на другом языке (спека, раздел 8). Она одна и та же
-   в шапке и в мобильном меню. Шапка показывает её с 1024 px, где есть место, а на экранах
-   с бургером (до 1024 px) пилюля стоит в меню в строке пункта «Главная», и в шапке остаются
-   только логотип и бургер. С 1024 px меню центрируется своими auto-отступами между
+   в шапке и в мобильном меню. Шапка показывает её с 1200 px, где есть место, а на экранах
+   с бургером (до 1200 px) пилюля стоит в меню в строке пункта «Главная», и в шапке остаются
+   только логотип и бургер. С 1200 px меню центрируется своими auto-отступами между
    логотипом и группой «пилюля + кнопка» (сдвиг влево на половину ширины пилюли
    с зазором, ~33 px), а пилюля встаёт рядом с кнопкой.
    Видимая пилюля 40×30 px, зона нажатия 44×44 — псевдоэлементом, без сдвига потока.
@@ -230,11 +237,11 @@
   color:var(--ink);transition:border-color var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
 .lang-pill:hover{border-color:var(--rose-soft);color:var(--rose)}
 .lang-pill::after{content:"";position:absolute;inset:-8px -3px}
-@media(min-width:1024px){.nav{margin-inline:auto}}
+@media(min-width:1200px){.nav{margin-inline:auto}}
 /* display:none, а не удаление из разметки: скрытая пилюля не получает фокус и не читается
-   скринридером, а на 1024 px и шире та же разметка снова показана. Граница 1023.98 —
+   скринридером, а на 1200 px и шире та же разметка снова показана. Граница 1199.98 —
    та же, что у бургера: пилюля в шапке и бургер никогда не стоят вместе. */
-@media(max-width:1023.98px){.site-header .lang-pill{display:none}}
+@media(max-width:1199.98px){.site-header .lang-pill{display:none}}
 
 /* Строка «Русский · English» в мобильном меню и подвале. Текущий язык — текст, не ссылка. */
 .lang-line{display:flex;align-items:center;flex-wrap:wrap;margin:0;font-size:var(--fs-200);color:var(--muted)}
@@ -340,7 +347,7 @@
    и меню дёргалось вместе с ней. overscroll-behavior гасит сцепку прокрутки
    и вытягивание страницы на обновление. */
 html.no-scroll,body.no-scroll{overflow:hidden;overscroll-behavior:none}
-@media(min-width:1024px){.drawer,.overlay{display:none}}
+@media(min-width:1200px){.drawer,.overlay{display:none}}
 @media(prefers-reduced-motion:reduce){
   .drawer__nav > *{opacity:1;transform:none;transition:none}
   .drawer__link::before,.drawer__sub::before{transition:none}

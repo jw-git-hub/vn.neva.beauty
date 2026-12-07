@@ -385,8 +385,10 @@ flowchart LR
 │  ├─ check_images.py         #   image and srcset integrity
 │  ├─ check_contacts.py       #   contact links
 │  ├─ check_i18n.py           #   languages: hreflang, page pairs, links, Cyrillic
-│  ├─ check_layout.py         #   "Popular" and narrow screens of every page (Chrome)
+│  ├─ check_layout.py         #   "Popular", narrow screens and the header at the menu breakpoint (1199/1200 px) of every page (Chrome)
 │  ├─ check_layout.js         #   in-browser measurement of one page at a narrow width
+│  ├─ check_header_fit.py     #   header rules: the menu fits from 1200 px, a burger below
+│  ├─ check_header_fit.js     #   in-browser measurement of the header of one page
 │  ├─ make_brand_assets.py    #   one-off favicon and preview generation from the logo
 │  ├─ data/
 │  │  ├─ site.yml             #   business, contacts, config, languages, IndexNow

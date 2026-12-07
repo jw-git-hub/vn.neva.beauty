@@ -13,6 +13,9 @@
 без дефиса, «+» вопроса FAQ на месте, кнопки меню не меньше 44 px, меню не вылезает
 за ящик. Не нашлось ни одной страницы — ошибка: иначе проверка молча стала бы пустой.
 
+Часть 3 — шапка на границе меню и бургера (1199 и 1200 px, все страницы обоих языков):
+правила и допуски — в check_header_fit.py. Меню помещается, и с запасом на ещё один пункт.
+
 Chrome берётся установленный (channel="chrome"), playwright install не нужен.
 Сайт отдаёт http.server из стандартной библиотеки в потоке на свободном порту;
 внешние запросы (Яндекс Метрика) блокируются.
@@ -24,6 +27,7 @@ import threading
 from contextlib import contextmanager
 from pathlib import Path
 
+import check_header_fit
 import language_redirect
 
 ROOT = Path(__file__).resolve().parent
@@ -41,6 +45,7 @@ ENGLISH_PREFIX = "/en/"
 ENGLISH_DIRECTORY = "en"
 NOT_FOUND_PAGE = "404.html"
 PAGE_INDEX = "index.html"
+HEADER_WIDTHS = (check_header_fit.BURGER_WIDTH, check_header_fit.HEADER_DESKTOP_WIDTH)
 STATE_CLOSED = "закрыто"
 STATE_MENU = "меню"
 STATES = (STATE_CLOSED, STATE_MENU)
@@ -240,13 +245,14 @@ def measure_page(page, base_url, url, script):
     return errors
 
 
-def measure_language_at_width(browser, base_url, pages, language, width, script):
+def measure_language_at_width(browser, base_url, pages, language, width, script,
+                              measure_one=measure_page):
     """Один контекст на пару «язык × ширина»: одна вкладка обходит все страницы языка."""
     context = new_context(browser, base_url, language, width, reduced_motion="reduce")
     page = context.new_page()
     errors = []
     for url in pages_of_language(pages, language):
-        errors += measure_page(page, base_url, url, script)
+        errors += measure_one(page, base_url, url, script)
     context.close()
     return errors
 
@@ -263,8 +269,34 @@ def collect_narrow_errors(browser, base_url, pages):
     return errors
 
 
+def measure_header_page(page, base_url, url, script):
+    """Ошибки шапки одной страницы на текущей ширине: на границе бургера и на границе меню
+    (с запасом на ещё один пункт)."""
+    width = page.viewport_size["width"]
+    page.goto(base_url + url, wait_until="load")
+    measured = page.evaluate(script, 0)
+    if width == check_header_fit.BURGER_WIDTH:
+        return check_header_fit.header_errors(url, width, check_header_fit.STATE_BURGER, measured)
+    spare = page.evaluate(script, check_header_fit.EXTRA_ITEMS)
+    return (check_header_fit.header_errors(url, width, check_header_fit.STATE_DESKTOP, measured)
+            + check_header_fit.header_errors(url, width, check_header_fit.STATE_SPARE_ITEM, spare))
+
+
+def collect_header_errors(browser, base_url, pages):
+    """Ошибки шапки по всем страницам обоих языков на ширинах границы меню."""
+    if not pages:
+        return [no_pages_error()]
+    script = check_header_fit.read_measure_script()
+    errors = []
+    for width in HEADER_WIDTHS:
+        for language in LANGUAGES:
+            errors += measure_language_at_width(browser, base_url, pages, language, width,
+                                                script, measure_one=measure_header_page)
+    return errors
+
+
 def collect_errors(pages):
-    """Все ошибки: карточки с ценой (главная, запись) и узкие экраны по всей сборке."""
+    """Все ошибки: карточки с ценой (главная, запись), узкие экраны и шапка по всей сборке."""
     from playwright.sync_api import sync_playwright
     errors = []
     with serve_site() as base_url, sync_playwright() as playwright:
@@ -275,6 +307,7 @@ def collect_errors(pages):
                 errors += measure_widths(page, url)
                 page.context.close()
             errors += collect_narrow_errors(browser, base_url, pages)
+            errors += collect_header_errors(browser, base_url, pages)
         finally:
             browser.close()
     return errors
@@ -286,12 +319,15 @@ def main():
     print(f"карточки с ценой: страниц {len(PAGES)}, ширин {len(WIDTHS)}")
     print(f"узкие экраны: страниц {len(pages)}, ширин {len(NARROW_WIDTHS)}, "
           f"состояний {len(STATES)}")
+    print(f"шапка: страниц {len(pages)}, ширин {len(HEADER_WIDTHS)} "
+          f"({', '.join(map(str, HEADER_WIDTHS))} px), с запасом на {check_header_fit.EXTRA_ITEMS} пункт")
     if errors:
         print("\n".join(errors))
         sys.exit(1)
     print("LAYOUT OK — текст карточек с ценой не наезжает на цену; "
           f"страницы сборки ({len(pages)}) на ширинах {NARROW_WIDTHS[0]}–{NARROW_WIDTHS[-1]} px "
-          "помещаются в окно, закрытые и с открытым меню")
+          "помещаются в окно, закрытые и с открытым меню; "
+          f"шапка помещается с {check_header_fit.HEADER_DESKTOP_WIDTH} px, ниже неё бургер")
 
 
 if __name__ == "__main__":
