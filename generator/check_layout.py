@@ -269,34 +269,40 @@ def collect_narrow_errors(browser, base_url, pages):
     return errors
 
 
-def measure_header_page(page, base_url, url, script):
+def measure_header_page(page, base_url, url, script, reference_free_space):
     """Ошибки шапки одной страницы на текущей ширине: на границе бургера и на границе меню
-    (с запасом на ещё один пункт)."""
+    (с запасом на ещё один пункт). Запас с пунктом-выпадашкой — справка: он дописывается
+    в reference_free_space[язык] и ошибок не даёт."""
     width = page.viewport_size["width"]
     page.goto(base_url + url, wait_until="load")
-    measured = page.evaluate(script, 0)
+    measured = page.evaluate(script, check_header_fit.MEASURE_NO_SPARE_ITEM)
     if width == check_header_fit.BURGER_WIDTH:
         return check_header_fit.header_errors(url, width, check_header_fit.STATE_BURGER, measured)
-    spare = page.evaluate(script, check_header_fit.EXTRA_ITEMS)
+    spare = page.evaluate(script, check_header_fit.MEASURE_SPARE_ITEM)
+    page.reload(wait_until="load")  # копия пункта из прошлого замера остаётся в меню
+    reference = page.evaluate(script, check_header_fit.MEASURE_REFERENCE_ITEM)
+    reference_free_space.setdefault(page_language(url), []).append(reference["freeSpace"])
     return (check_header_fit.header_errors(url, width, check_header_fit.STATE_DESKTOP, measured)
             + check_header_fit.header_errors(url, width, check_header_fit.STATE_SPARE_ITEM, spare))
 
 
-def collect_header_errors(browser, base_url, pages):
+def collect_header_errors(browser, base_url, pages, reference_free_space):
     """Ошибки шапки по всем страницам обоих языков на ширинах границы меню."""
     if not pages:
         return [no_pages_error()]
     script = check_header_fit.read_measure_script()
+    measure_one = functools.partial(measure_header_page, reference_free_space=reference_free_space)
     errors = []
     for width in HEADER_WIDTHS:
         for language in LANGUAGES:
             errors += measure_language_at_width(browser, base_url, pages, language, width,
-                                                script, measure_one=measure_header_page)
+                                                script, measure_one=measure_one)
     return errors
 
 
-def collect_errors(pages):
-    """Все ошибки: карточки с ценой (главная, запись), узкие экраны и шапка по всей сборке."""
+def collect_errors(pages, reference_free_space):
+    """Все ошибки: карточки с ценой (главная, запись), узкие экраны и шапка по всей сборке.
+    Справочный запас шапки дописывается в reference_free_space."""
     from playwright.sync_api import sync_playwright
     errors = []
     with serve_site() as base_url, sync_playwright() as playwright:
@@ -307,7 +313,7 @@ def collect_errors(pages):
                 errors += measure_widths(page, url)
                 page.context.close()
             errors += collect_narrow_errors(browser, base_url, pages)
-            errors += collect_header_errors(browser, base_url, pages)
+            errors += collect_header_errors(browser, base_url, pages, reference_free_space)
         finally:
             browser.close()
     return errors
@@ -315,12 +321,15 @@ def collect_errors(pages):
 
 def main():
     pages = list_site_pages(SITE)
-    errors = collect_errors(pages)
+    reference_free_space = {}
+    errors = collect_errors(pages, reference_free_space)
     print(f"карточки с ценой: страниц {len(PAGES)}, ширин {len(WIDTHS)}")
     print(f"узкие экраны: страниц {len(pages)}, ширин {len(NARROW_WIDTHS)}, "
           f"состояний {len(STATES)}")
     print(f"шапка: страниц {len(pages)}, ширин {len(HEADER_WIDTHS)} "
-          f"({', '.join(map(str, HEADER_WIDTHS))} px), с запасом на {check_header_fit.EXTRA_ITEMS} пункт")
+          f"({', '.join(map(str, HEADER_WIDTHS))} px), с запасом на {check_header_fit.EXTRA_ITEMS} пункт без выпадающего списка")
+    if reference_free_space:
+        print(check_header_fit.format_reference(reference_free_space))
     if errors:
         print("\n".join(errors))
         sys.exit(1)

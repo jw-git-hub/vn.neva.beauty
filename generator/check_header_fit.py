@@ -2,13 +2,19 @@
 помещается седьмой пункт, поэтому полное меню показывается с 1200 px, а на 1024–1199 px
 вместо него бургер).
 
-Замер лежит в check_header_fit.js, здесь — решение по нему. Три состояния страницы:
+Замер лежит в check_header_fit.js, здесь — решение по нему. Состояния страницы:
   • бургер — на HEADER_DESKTOP_WIDTH − 1 виден бургер, меню, переключателя языка и кнопки
     записи в шапке нет;
   • шапка — на HEADER_DESKTOP_WIDTH меню в один ряд, шапка не шире контейнера, зазоры между
     логотипом, меню, переключателем языка и кнопкой не меньше заданных стилями, знак логотипа
     почти не сжат, страница не едет вбок;
-  • шапка + пункт — то же с копией самого длинного пункта меню: запас на седьмой пункт.
+  • шапка + пункт — то же с копией самого длинного пункта меню без выпадающего списка
+    (без шеврона, вид определяется по разметке): запас на седьмой пункт. Новый раздел, скорее
+    всего, будет как «Волосы» — одна страница без подменю;
+  • справка — копия самого длинного пункта с выпадающим списком («Омоложение»): запас
+    только печатается, проверку он не роняет. С этим пунктом русская шапка стоит на нуле
+    запаса, а у Chrome на Linux (CI) шрифты чуть другой ширины, так что жёстко проверять
+    такой запас нельзя.
 Граница проверяется с двух сторон: сдвиг правил CSS в любую сторону ломает одно из состояний.
 Запускает check_layout.py."""
 from pathlib import Path
@@ -16,16 +22,17 @@ from pathlib import Path
 HEADER_DESKTOP_WIDTH = 1200
 BURGER_WIDTH = HEADER_DESKTOP_WIDTH - 1
 EXTRA_ITEMS = 1
+MEASURE_NO_SPARE_ITEM = {"extraItems": 0, "withDropdown": False}
+MEASURE_SPARE_ITEM = {"extraItems": EXTRA_ITEMS, "withDropdown": False}
+MEASURE_REFERENCE_ITEM = {"extraItems": EXTRA_ITEMS, "withDropdown": True}
 MEASURE_FILE = Path(__file__).resolve().parent / "check_header_fit.js"
 
 STATE_BURGER = "бургер"
 STATE_DESKTOP = "шапка"
 STATE_SPARE_ITEM = "шапка + пункт"
+STATE_REFERENCE_ITEM = "справка: пункт с выпадающим списком"
 
-# Русская шапка с копией самого длинного пункта стоит без запаса, на зазорах ровно в
-# минимум: Chrome то ужимает знак логотипа на полпикселя, то выпускает кнопку на те же
-# полпикселя за край, от прогона к прогону. Это округление, а не нехватка места.
-EDGE_TOLERANCE = 1
+EDGE_TOLERANCE = 0.5
 GAP_TOLERANCE = 0.5
 # Знак логотипа ужимается, когда места мало; доля пикселя — округление, не нехватка места.
 MAX_LOGO_SQUEEZE = 2
@@ -78,6 +85,8 @@ def desktop_findings(measured):
     """Находки состояния «шапка» и «шапка + пункт»."""
     findings = []
     missing = hidden_items(measured, ITEM_ORDER)
+    if measured["spareItemMissing"]:
+        findings.append("в меню нет пункта без выпадающего списка: запас на седьмой пункт нечем проверить")
     if missing:
         findings.append("не видно: " + ", ".join(missing))
     if measured["burgerVisible"]:
@@ -108,6 +117,12 @@ def header_errors(url, width, state, measured):
         return [f"{url} {width} px [{state}]: на странице нет шапки (.site-header)"]
     find = burger_findings if state == STATE_BURGER else desktop_findings
     return [f"{url} {width} px [{state}]: {finding}" for finding in find(measured)]
+
+
+def format_reference(free_spaces_by_language):
+    """Строка справки: наименьший по страницам запас шапки с пунктом-выпадашкой, по языкам, px."""
+    parts = [f"{language} {min(spaces):.1f}" for language, spaces in sorted(free_spaces_by_language.items())]
+    return "запас шапки с пунктом с выпадающим списком (справка, не проверка): " + ", ".join(parts) + " px"
 
 
 def read_measure_script():

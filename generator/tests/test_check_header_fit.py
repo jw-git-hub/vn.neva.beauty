@@ -18,6 +18,8 @@ def measured(**changes):
             fit.CTA: item(888, 1000),
         },
         "burgerVisible": False,
+        "spareItemMissing": False,
+        "freeSpace": 51.5,
         "contentLeft": 24,
         "contentRight": 1176,
         "minGap": 24,
@@ -76,10 +78,35 @@ class DesktopFindingsTest(unittest.TestCase):
     def test_rounding_squeeze_of_logo_passes(self):
         self.assertEqual([], fit.desktop_findings(measured(logoSqueeze=0.5)))
 
+    def test_menu_without_plain_item_cannot_check_spare_room(self):
+        findings = fit.desktop_findings(measured(spareItemMissing=True))
+        self.assertEqual(1, len(findings))
+        self.assertIn("нет пункта без выпадающего списка", findings[0])
+
+    def test_edge_tolerance_is_half_a_pixel(self):
+        self.assertEqual([], fit.desktop_findings(measured(items=with_item(fit.CTA, right=1176.4))))
+        findings = fit.desktop_findings(measured(items=with_item(fit.CTA, right=1176.7)))
+        self.assertTrue(any("вылезает за контейнер" in finding for finding in findings))
+
     def test_hidden_menu_is_named_and_gaps_are_not_judged(self):
         items = with_item(fit.NAV, visible=False)
         findings = fit.desktop_findings(measured(items=items, burgerVisible=True))
         self.assertEqual(["не видно: меню", "бургер виден вместе с меню"], findings)
+
+
+class MeasureArgumentsTest(unittest.TestCase):
+    def test_hard_spare_item_is_plain_and_reference_item_has_dropdown(self):
+        self.assertFalse(fit.MEASURE_SPARE_ITEM["withDropdown"])
+        self.assertTrue(fit.MEASURE_REFERENCE_ITEM["withDropdown"])
+        self.assertEqual(fit.EXTRA_ITEMS, fit.MEASURE_SPARE_ITEM["extraItems"])
+        self.assertEqual(0, fit.MEASURE_NO_SPARE_ITEM["extraItems"])
+
+
+class FormatReferenceTest(unittest.TestCase):
+    def test_smallest_free_space_per_language_is_printed(self):
+        line = fit.format_reference({"ru": [0.0, -0.55, 3.2], "en": [71.25, 80]})
+        self.assertIn("en 71.2, ru -0.6 px", line)
+        self.assertIn("справка", line)
 
 
 class BurgerFindingsTest(unittest.TestCase):
