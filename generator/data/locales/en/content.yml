@@ -944,8 +944,9 @@ services:
       text: After Tokio Inkarami, the hair cuticle is smoothed down, and hair typically becomes softer, shinier
         and easier to style.
     price_title: How Much Does Tokio Inkarami Cost in Da Nang?
-    price_lead: Tokio Inkarami at Neva Beauty in Da Nang costs {price}; the price and duration of the treatment
-      depend on your hair length. Prices are listed in Vietnamese dong (đ).
+    price_lead: Tokio Inkarami at Neva Beauty in Da Nang costs {price}; the price depends on your hair length
+      and thickness, and the duration of the treatment depends on your hair length. Prices are listed in
+      Vietnamese dong (đ).
     faq:
     - q: How is Tokio Inkarami different from keratin straightening?
       a: 'Tokio Inkarami at Neva Beauty, a beauty center in Da Nang, is a repair treatment: it works on the
@@ -953,15 +954,15 @@ services:
         by contrast, straighten the hair and get rid of frizz. Choose based on your goal: brittle, dry hair
         calls for Tokio Inkarami, while frizz and unmanageable volume call for straightening.'
     - q: How long does the effect of Tokio Inkarami last?
-      a: 'How long the effect of Tokio Inkarami lasts varies from person to person: it depends on the initial
-        condition of your hair, how often you wash it and your home care. The result lasts longer on hair
-        that is not bleached again and is washed with a gentle sulfate-free shampoo. Neva Beauty, a beauty
-        center in Da Nang, helps you choose this kind of home care right after the treatment.'
+      a: 'How long the effect lasts after Tokio Inkarami at Neva Beauty, a beauty center in Da Nang, varies
+        from person to person: it depends on the initial condition of your hair, how often you wash it and
+        your home care. The result lasts longer on hair that is not bleached again and is washed with a gentle
+        sulfate-free shampoo.'
     - q: How long does a Tokio Inkarami treatment take?
       a: A Tokio Inkarami treatment at Neva Beauty, a beauty center in Da Nang, takes from 1 hour to 2 hours
         30 minutes, depending on the length of your hair. Short hair takes 1 hour, medium-length hair 2 hours
         and long hair 2 hours 30 minutes, as shown in the center's price list. The price of the treatment
-        also depends on your hair length.
+        depends on your hair length and thickness.
     - q: Where can I get Tokio Inkarami in Da Nang?
       a: 'In Da Nang, Vietnam, you can get Tokio Inkarami at Neva Beauty: the beauty center works by appointment
         only, and service is provided in Russian and English. The center is on Google Maps, and the link to
@@ -969,13 +970,15 @@ services:
         when you book via <a href="{whatsapp}" target="_blank" rel="noopener">WhatsApp</a> or <a href="{telegram}"
         target="_blank" rel="noopener">Telegram</a>.'
     - q: How much does Tokio Inkarami cost in Da Nang?
-      a: 'Tokio Inkarami at Neva Beauty, a beauty center in Da Nang, costs {price} (short hair, 1 hour). The
-        price depends on your hair length: short, medium-length and long hair each have their own price range,
-        and the longer the hair, the more the treatment costs and the longer it takes. All prices are listed
-        in Vietnamese dong (đ) in the price list on this page.'
+      a: 'Tokio Inkarami at Neva Beauty, a beauty center in Da Nang, costs {price} (short hair, 1 hour).
+        Short, medium-length and long hair each have their own price range, and the exact price within the
+        range is determined by your hair length and thickness. The longer the hair, the more the treatment
+        costs and the longer it takes. All prices are listed in Vietnamese dong (đ) in the price list on this
+        page.'
     - q: How do I book a Tokio Inkarami treatment?
       a: 'You can book a Tokio Inkarami treatment at Neva Beauty, a beauty center in Da Nang, via <a href="{whatsapp}"
         target="_blank" rel="noopener">WhatsApp</a>, <a href="{telegram}" target="_blank" rel="noopener">Telegram</a>
         or <a href="{instagram}" target="_blank" rel="noopener">Instagram</a>. Visits are by appointment
         only, and service is provided in Russian and English. In your message, say whether your hair is short,
-        medium-length or long: the price and duration of the treatment depend on your hair length.'
+        medium-length or long, and how thick it is: the duration and price of the treatment depend on your
+        hair length, and where the price falls within the price range depends on your hair thickness.'
