@@ -6,6 +6,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import build
+import locales
 from locales import (SITE_LANGUAGE_LINKS, Locale, load_locale, load_privacy, localized_site,
                      merge_overrides, parse_locale, site_problems, site_strings, ui_problems)
 
@@ -193,11 +194,33 @@ class UiProblemsTest(unittest.TestCase):
         self.assertEqual(ui_problems(self.main, self.with_ui(ui)),
                          ["ui price.from: потерян параметр {price}"])
 
-    def test_extra_param_is_allowed(self):
-        """Английский h2 «Prices — {title}» при русском «Цены»: параметр передаёт шаблон."""
-        key = next(key for key, text in self.main.ui.items() if "{" not in text)
+    def test_extra_param_is_error(self):
+        key = next(key for key, text in self.main.ui.items()
+                   if "{" not in text and key not in locales.UI_EXTRA_PARAMS)
         ui = dict(self.main.ui, **{key: "Text {title}"})
+        self.assertEqual(ui_problems(self.main, self.with_ui(ui)), [
+            f"ui {key}: лишний параметр {{title}} — в русской строке его нет; "
+            f"намеренный — в UI_EXTRA_PARAMS"])
+
+    def test_extra_param_listed_for_the_key_is_allowed(self):
+        """Английский h2 «Prices — {title}» при русском «Цены»: параметр передаёт шаблон."""
+        ui = dict(self.main.ui, **{"service.price_title": "Prices — {title}"})
         self.assertEqual(ui_problems(self.main, self.with_ui(ui)), [])
+
+    def test_other_extra_param_of_a_listed_key_is_error(self):
+        ui = dict(self.main.ui, **{"service.price_title": "Prices — {brand}"})
+        problems = ui_problems(self.main, self.with_ui(ui))
+        self.assertEqual(len(problems), 1)
+        self.assertIn("лишний параметр {brand}", problems[0])
+
+    def test_extra_params_keys_exist_in_main_language(self):
+        self.assertLessEqual(set(locales.UI_EXTRA_PARAMS), set(self.main.ui))
+
+    def test_extra_params_are_not_in_the_main_string(self):
+        """Параметр, уже стоящий в русской строке, в списке лишний."""
+        redundant = {key: names for key, names in locales.UI_EXTRA_PARAMS.items()
+                     if set(names) & locales._params(self.main.ui[key])}
+        self.assertEqual(redundant, {})
 
 
 class TemplateParamTest(unittest.TestCase):

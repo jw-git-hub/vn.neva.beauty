@@ -262,6 +262,19 @@ def site_problems(site, locale):
     return missing + _untranslatable_problems(site, locale)
 
 
+# Параметры, которые шаблон передаёт строке ui сверх параметров русской строки: перевод
+# может ими пользоваться, любой другой лишний параметр — проблема (перевод не добавляет
+# того, чего нет в русском). Ключ строки → имена параметров. Английские заголовки услуги
+# несут её название, русские одинаковы на всех страницах услуг (спека английской версии,
+# раздел 12; тот же долг — KNOWN_SHARED_H2 в check_headings.py): title им передаёт
+# шаблон service.html.j2.
+UI_EXTRA_PARAMS = {
+    "service.benefits_title": ("title",),
+    "service.price_title": ("title",),
+    "service.related_title": ("title",),
+}
+
+
 def _fields(text):
     """Поля строки как написано, (имя, преобразование, формат): «от {price}» →
     [("price", None, "")], «{}» → [("", None, "")]. Удвоенные скобки — не поле.
@@ -300,11 +313,14 @@ def _syntax_problem(fields, key):
 
 
 def _names_problem(main_params, other_params, key):
-    # Лишний параметр здесь не проблема: английский заголовок «Prices — {title}» при русском
-    # «Цены» получает title от шаблона service.html.j2. Нет только потери: «from» вместо
-    # «от {price}» молча убрал бы цену.
     lost = sorted(main_params - other_params)
-    return f"ui {key}: потерян параметр {{{lost[0]}}}" if lost else None
+    if lost:
+        return f"ui {key}: потерян параметр {{{lost[0]}}}"
+    extra = sorted(other_params - main_params - set(UI_EXTRA_PARAMS.get(key, ())))
+    if extra:
+        return (f"ui {key}: лишний параметр {{{extra[0]}}} — в русской строке его нет; "
+                f"намеренный — в UI_EXTRA_PARAMS")
+    return None
 
 
 def _params_problem(main_text, other_text, key):
@@ -329,9 +345,9 @@ def _key_problem(main, other, key):
 
 def ui_problems(main, other):
     """Строки интерфейса перевода против основного языка. Ключи совпадают, перевод не пуст,
-    параметры русской строки сохранены, подстановки простые именованные: «from» вместо
-    «от {price}» молча убрал бы цену, а позиционная или непарная скобка уронила бы страницу
-    при отрисовке."""
+    параметры те же, что в русской строке (лишние — только из UI_EXTRA_PARAMS), подстановки
+    простые именованные: «from» вместо «от {price}» молча убрал бы цену, а позиционная или
+    непарная скобка уронила бы страницу при отрисовке."""
     problems = [problem for key in sorted(main.ui)
                 if (problem := _key_problem(main, other, key))]
     problems += [f"ui {key}: лишний ключ — в основном языке его нет"
