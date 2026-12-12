@@ -1,7 +1,9 @@
+import http.client
 import json
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+import urllib.error
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
 from unittest import mock
@@ -10,6 +12,7 @@ import yaml
 
 import build
 import indexnow
+import sitewide
 
 NETWORK_FORBIDDEN = "тест IndexNow пытался выйти в сеть"
 KEY = "0123456789abcdef0123456789abcdef"
@@ -21,6 +24,10 @@ SITEMAP = """<?xml version="1.0" encoding="UTF-8"?>
   <url><loc>https://example.test/en/</loc><lastmod>2026-10-26</lastmod></url>
 </urlset>
 """
+BASE_URL = "https://example.test"
+PAGE_PATHS = ["/", "/zapis/", "/en/", "/en/booking/"]
+STALE_SUFFIX = " (устарело)"
+URLS_JSON = json.dumps(["https://example.test/", "https://example.test/en/"])
 
 
 def refuse_network(*_args, **_kwargs):
@@ -43,9 +50,10 @@ class NetworkGuardTest(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError, NETWORK_FORBIDDEN):
             indexnow.post_json(SITE["indexnow"]["endpoint"], {})
 
-    def test_real_sitemap_read_is_refused_in_tests(self):
+    def test_real_page_read_is_refused_in_tests(self):
+        """read_live не глотает чужие исключения: страж сети должен долетать до теста."""
         with self.assertRaisesRegex(AssertionError, NETWORK_FORBIDDEN):
-            indexnow.read_sitemap(SITE, [])
+            indexnow.read_live("https://example.test/")
 
 
 class KeyTest(unittest.TestCase):
@@ -137,11 +145,262 @@ class SubmitTest(unittest.TestCase):
         self.assertEqual(payload["urlList"], ["https://example.test/", "https://example.test/en/"])
 
 
+class BuiltPagePathTest(unittest.TestCase):
+    """Адрес страницы → её файл в собранной папке: по нему сравнение берёт «новую» версию."""
+
+    def test_url_maps_to_index_file_of_its_folder(self):
+        site_dir = Path("site")
+        expected = {
+            "https://example.test/": site_dir / "index.html",
+            "https://example.test/zapis/": site_dir / "zapis" / "index.html",
+            "https://example.test/en/": site_dir / "en" / "index.html",
+            "https://example.test/en/booking/": site_dir / "en" / "booking" / "index.html",
+        }
+        for url, path in expected.items():
+            with self.subTest(url=url):
+                self.assertEqual(indexnow.built_page_path(site_dir, url), path)
+
+    def test_bare_path_maps_the_same_way(self):
+        self.assertEqual(indexnow.built_page_path(Path("site"), "/zapis/"),
+                         Path("site") / "zapis" / "index.html")
+
+
+class ReadLiveTest(unittest.TestCase):
+    URL = "https://example.test/zapis/"
+    BODY = "<p>Стрижка</p>"
+
+    def opened_response(self, body):
+        """Ответ, годный и для `with urlopen(...)`, и для вызова без `with`."""
+        opened = mock.MagicMock()
+        opened.__enter__.return_value = opened
+        opened.read.return_value = body
+        return opened
+
+    def read(self, **patch_arguments):
+        stdout, stderr = StringIO(), StringIO()
+        with mock.patch("indexnow.urllib.request.urlopen", **patch_arguments) as urlopen, \
+                redirect_stdout(stdout), redirect_stderr(stderr):
+            result = indexnow.read_live(self.URL)
+        return result, urlopen, stdout.getvalue(), stderr.getvalue()
+
+    def test_returns_page_text(self):
+        opened = self.opened_response(self.BODY.encode("utf-8"))
+        result, _urlopen, _stdout, _stderr = self.read(return_value=opened)
+        self.assertEqual(result, self.BODY)
+
+    def test_request_names_the_address_the_agent_and_the_timeout(self):
+        opened = self.opened_response(self.BODY.encode("utf-8"))
+        _result, urlopen, _stdout, _stderr = self.read(return_value=opened)
+        urlopen.assert_called_once()
+        request = urlopen.call_args.args[0]
+        self.assertEqual(request.full_url, self.URL)
+        self.assertEqual(request.get_header("User-agent"), indexnow.USER_AGENT)
+        self.assertEqual(urlopen.call_args.kwargs["timeout"], indexnow.FETCH_TIMEOUT_SECONDS)
+
+    def test_missing_page_is_none(self):
+        """404: страницы ещё нет на сайте — для сравнения это «изменилась»."""
+        error = urllib.error.HTTPError(self.URL, 404, "Not Found", hdrs=None, fp=None)
+        result, _urlopen, _stdout, _stderr = self.read(side_effect=error)
+        self.assertIsNone(result)
+
+    def test_undecodable_body_is_none(self):
+        opened = self.opened_response(b"\xff\xfe")
+        result, _urlopen, _stdout, _stderr = self.read(return_value=opened)
+        self.assertIsNone(result)
+
+    def failures(self):
+        return [
+            urllib.error.URLError("нет сети"),
+            urllib.error.HTTPError(self.URL, 503, "Unavailable", hdrs=None, fp=None),
+            TimeoutError("timed out"),
+            ConnectionResetError("reset"),
+            http.client.IncompleteRead(b""),
+        ]
+
+    def test_failure_is_none(self):
+        for error in self.failures():
+            with self.subTest(error=repr(error)):
+                result, _urlopen, _stdout, _stderr = self.read(side_effect=error)
+                self.assertIsNone(result)
+
+    def test_failure_goes_to_stderr_and_leaves_stdout_clean(self):
+        """stdout в режиме changed — канал данных workflow: лишняя строка попала бы в адреса."""
+        for error in self.failures():
+            with self.subTest(error=repr(error)):
+                _result, _urlopen, stdout, stderr = self.read(side_effect=error)
+                self.assertEqual(stdout, "")
+                self.assertIn(self.URL, stderr)
+
+
+class ChangedUrlsTest(unittest.TestCase):
+    def check(self, built, live):
+        return indexnow.changed_urls(["u"], lambda url: built, lambda url: live)
+
+    def test_same_page_is_not_sent(self):
+        self.assertEqual(self.check("<p>Стрижка</p>", "<p>Стрижка</p>"), [])
+
+    def test_changed_text_is_sent(self):
+        self.assertEqual(self.check("<p>Стрижка и укладка</p>", "<p>Стрижка</p>"), ["u"])
+
+    def test_page_missing_on_site_is_sent(self):
+        """Новая страница или сайт не ответил — лучше лишний адрес, чем пропущенный."""
+        self.assertEqual(self.check("<p>Стрижка</p>", None), ["u"])
+
+    def test_asset_version_alone_is_not_a_change(self):
+        built = '<link href="/assets/css/bundle.min.css?v=1a2b3c4d">'
+        live = '<link href="/assets/css/bundle.min.css?v=9f8e7d6c">'
+        self.assertEqual(self.check(built, live), [])
+
+    def test_text_change_next_to_another_asset_version_is_sent(self):
+        built = '<link href="/a.css?v=1a2b3c4d"><p>Стрижка и укладка</p>'
+        live = '<link href="/a.css?v=9f8e7d6c"><p>Стрижка</p>'
+        self.assertEqual(self.check(built, live), ["u"])
+
+    def test_order_of_urls_is_kept(self):
+        built = {"a": "новое", "b": "то же", "c": "новое"}
+        live = {"a": "старое", "b": "то же", "c": "старое"}
+        changed = indexnow.changed_urls(["a", "b", "c"], built.get, live.get)
+        self.assertEqual(changed, ["a", "c"])
+
+    def test_built_and_live_pages_are_read_for_every_url(self):
+        built_calls, live_calls = [], []
+        indexnow.changed_urls(
+            ["a", "b", "c"],
+            lambda url: built_calls.append(url) or "то же",
+            lambda url: live_calls.append(url) or "то же")
+        self.assertEqual(built_calls, ["a", "b", "c"])
+        self.assertEqual(live_calls, ["a", "b", "c"])
+
+
+class AssetFingerprintFormatTest(unittest.TestCase):
+    """Сравнение привязано к настоящему формату `?v=` из sitewide.asset_url, а не к выдуманному."""
+
+    def test_real_asset_url_fingerprint_is_not_a_page_change(self):
+        asset = "/assets/css/bundle.min.css"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "assets" / "css").mkdir(parents=True)
+            (root / "assets" / "css" / "bundle.min.css").write_text("a{color:red}", encoding="utf-8")
+            first = sitewide.asset_url(root, "", asset)
+            (root / "assets" / "css" / "bundle.min.css").write_text("a{color:blue}", encoding="utf-8")
+            second = sitewide.asset_url(root, "", asset)
+        self.assertNotEqual(first, second)
+        built, live = f'<link href="{first}">', f'<link href="{second}">'
+        self.assertEqual(indexnow.changed_urls(["u"], lambda url: built, lambda url: live), [])
+
+
+def write_site(directory, pages, listed=None):
+    """Сайт во временной папке: sitemap.xml с адресами `listed` (по умолчанию все страницы)
+    и index.html каждой страницы из словаря {путь: html}."""
+    root = Path(directory)
+    entries = "".join(f"<url><loc>{BASE_URL}{path}</loc></url>" for path in (listed or pages))
+    (root / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{entries}</urlset>',
+        encoding="utf-8")
+    for path, html in pages.items():
+        page_file = root / path.strip("/") / "index.html"
+        page_file.parent.mkdir(parents=True, exist_ok=True)
+        page_file.write_text(html, encoding="utf-8")
+
+
+def built_pages():
+    return {path: f"<p>Страница {path}</p>" for path in PAGE_PATHS}
+
+
+def live_fetch(pages, changed=(), missing=()):
+    """Живой сайт без сети: те же страницы, у `changed` другой текст, у `missing` — нет ответа."""
+    live = {BASE_URL + path: html for path, html in pages.items()}
+    for path in changed:
+        live[BASE_URL + path] = pages[path] + STALE_SUFFIX
+    for path in missing:
+        live[BASE_URL + path] = None
+    return live.get
+
+
+class TemporarySiteTestCase(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.site_dir = Path(directory.name)
+        self.pages = built_pages()
+        write_site(self.site_dir, self.pages)
+
+    def urls(self, *paths):
+        return [BASE_URL + path for path in paths]
+
+
+class ChangedPagesJsonTest(TemporarySiteTestCase):
+    def test_only_changed_pages_of_both_languages_are_listed(self):
+        fetch = live_fetch(self.pages, changed=["/zapis/", "/en/booking/"])
+        output = indexnow.changed_pages_json(self.site_dir, False, fetch)
+        self.assertEqual(json.loads(output), self.urls("/zapis/", "/en/booking/"))
+
+    def test_output_is_a_single_line(self):
+        """Строка уходит в $GITHUB_OUTPUT: перевод строки оборвал бы значение."""
+        fetch = live_fetch(self.pages, changed=PAGE_PATHS)
+        output = indexnow.changed_pages_json(self.site_dir, False, fetch)
+        self.assertNotIn("\n", output)
+
+    def test_nothing_changed_is_empty_string(self):
+        output = indexnow.changed_pages_json(self.site_dir, False, live_fetch(self.pages))
+        self.assertEqual(output, "")
+
+    def test_notify_all_lists_every_page_in_sitemap_order_without_reading_live_site(self):
+        fetch = mock.Mock()
+        output = indexnow.changed_pages_json(self.site_dir, True, fetch)
+        self.assertEqual(json.loads(output), self.urls(*PAGE_PATHS))
+        fetch.assert_not_called()
+
+    def test_page_missing_on_live_site_is_listed(self):
+        fetch = live_fetch(self.pages, missing=["/en/booking/"])
+        output = indexnow.changed_pages_json(self.site_dir, False, fetch)
+        self.assertEqual(json.loads(output), self.urls("/en/booking/"))
+
+
+class PrintChangedPagesTest(TemporarySiteTestCase):
+    def run_print(self, site_dir, notify_all=False, fetch=None):
+        stdout, stderr = StringIO(), StringIO()
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            code = indexnow.print_changed_pages(site_dir, notify_all, fetch)
+        return code, stdout.getvalue(), stderr.getvalue()
+
+    def assert_warns_and_prints_nothing(self, site_dir):
+        code, stdout, stderr = self.run_print(site_dir, fetch=live_fetch(self.pages))
+        self.assertEqual(code, 0)
+        self.assertEqual(stdout, "")
+        self.assertIn("::warning::IndexNow:", stderr)
+
+    def test_changed_pages_are_printed_as_json_list(self):
+        fetch = live_fetch(self.pages, changed=["/zapis/", "/en/"])
+        code, stdout, stderr = self.run_print(self.site_dir, fetch=fetch)
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(stdout.strip()), self.urls("/zapis/", "/en/"))
+        self.assertNotIn("::warning::", stderr)
+
+    def test_nothing_changed_prints_nothing(self):
+        code, stdout, _stderr = self.run_print(self.site_dir, fetch=live_fetch(self.pages))
+        self.assertEqual(code, 0)
+        self.assertEqual(stdout, "")
+
+    def test_missing_sitemap_is_a_warning_in_stderr(self):
+        with tempfile.TemporaryDirectory() as empty_directory:
+            self.assert_warns_and_prints_nothing(Path(empty_directory))
+
+    def test_broken_sitemap_is_a_warning_in_stderr(self):
+        (self.site_dir / "sitemap.xml").write_text("не xml", encoding="utf-8")
+        self.assert_warns_and_prints_nothing(self.site_dir)
+
+    def test_sitemap_page_without_built_file_is_a_warning_in_stderr(self):
+        (self.site_dir / "zapis" / "index.html").unlink()
+        self.assert_warns_and_prints_nothing(self.site_dir)
+
+
 class ReportSubmissionTest(unittest.TestCase):
-    def report(self, send, sitemap=SITEMAP):
+    def report(self, send, urls_json=URLS_JSON):
         output = StringIO()
         with redirect_stdout(output):
-            code = indexnow.report_submission(SITE, sitemap, send)
+            code = indexnow.report_submission(SITE, urls_json, send)
         return code, output.getvalue()
 
     def test_success_is_reported_without_warning(self):
@@ -162,46 +421,117 @@ class ReportSubmissionTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("::warning::IndexNow: не отправлено: нет сети", output)
 
-    def test_broken_sitemap_is_a_warning_and_does_not_fail(self):
+    def test_broken_url_list_is_a_warning_and_does_not_fail(self):
+        for urls_json in ("не json", '{"url": "https://example.test/"}', "[1, 2]",
+                          '"https://example.test/"'):
+            with self.subTest(urls_json=urls_json):
+                send = mock.Mock()
+                code, output = self.report(send, urls_json)
+                self.assertEqual(code, 0)
+                self.assertIn("::warning::", output)
+                send.assert_not_called()
+
+    def test_empty_url_list_sends_nothing_and_is_not_a_warning(self):
         send = mock.Mock()
-        code, output = self.report(send, "не xml")
+        code, output = self.report(send, "[]")
         self.assertEqual(code, 0)
-        self.assertIn("::warning::", output)
         send.assert_not_called()
+        self.assertNotIn("::warning::", output)
+        self.assertIn(indexnow.NOTHING_TO_SEND, output)
 
 
-class MainTest(unittest.TestCase):
-    def test_unreachable_sitemap_is_a_warning_and_does_not_fail(self):
-        output = StringIO()
-        with mock.patch("indexnow.read_sitemap", side_effect=OSError("404")), redirect_stdout(output):
-            self.assertEqual(indexnow.main([]), 0)
-        self.assertIn("::warning::IndexNow: не удалось прочитать sitemap.xml: 404", output.getvalue())
+class MainTest(TemporarySiteTestCase):
+    def run_main(self, arguments):
+        stdout = StringIO()
+        with redirect_stdout(stdout):
+            code = indexnow.main(arguments)
+        return code, stdout.getvalue()
 
-    def test_sitemap_can_be_read_from_file(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "sitemap.xml"
-            path.write_text(SITEMAP, encoding="utf-8")
-            self.assertEqual(indexnow.read_sitemap(SITE, [indexnow.SITEMAP_FILE_FLAG, str(path)]), SITEMAP)
-
-    def test_main_sends_sitemap_urls_through_post_json(self):
-        with mock.patch("indexnow.read_sitemap", return_value=SITEMAP), \
-                mock.patch("indexnow.post_json", return_value=200) as post, redirect_stdout(StringIO()):
-            self.assertEqual(indexnow.main([]), 0)
+    def test_send_posts_given_urls_to_endpoint_and_key_from_site_yml(self):
+        site = build.load()[0]
+        urls = self.urls("/zapis/", "/en/")
+        with mock.patch("indexnow.post_json", return_value=200) as post:
+            code, _stdout = self.run_main(["send", json.dumps(urls)])
+        self.assertEqual(code, 0)
         post.assert_called_once()
-        self.assertEqual(post.call_args.args[1]["urlList"],
-                         ["https://example.test/", "https://example.test/en/"])
+        endpoint, payload = post.call_args.args
+        self.assertEqual(endpoint, site["indexnow"]["endpoint"])
+        self.assertEqual(payload["key"], site["indexnow"]["key"])
+        self.assertEqual(payload["urlList"], urls)
+
+    def test_changed_prints_json_of_changed_pages(self):
+        fetch = live_fetch(self.pages, changed=["/zapis/"])
+        with mock.patch("indexnow.read_live", side_effect=fetch):
+            code, stdout = self.run_main(["changed", str(self.site_dir)])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(stdout), self.urls("/zapis/"))
+
+    def test_changed_with_all_prints_every_page_and_skips_live_site(self):
+        with mock.patch("indexnow.read_live") as read_live:
+            code, stdout = self.run_main(["changed", str(self.site_dir), "--all"])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(stdout), self.urls(*PAGE_PATHS))
+        read_live.assert_not_called()
+
+    def test_missing_or_unknown_command_is_a_usage_error(self):
+        for arguments in ([], ["publish"]):
+            with self.subTest(arguments=arguments), redirect_stderr(StringIO()):
+                with self.assertRaises(SystemExit) as raised:
+                    indexnow.main(arguments)
+                self.assertEqual(raised.exception.code, 2)
 
 
 class DeployWorkflowTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        workflow = build.ROOT.parent / ".github" / "workflows" / "deploy.yml"
-        cls.jobs = yaml.safe_load(workflow.read_text(encoding="utf-8"))["jobs"]
+        path = build.ROOT.parent / ".github" / "workflows" / "deploy.yml"
+        cls.workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
+        cls.jobs = cls.workflow["jobs"]
 
-    def test_notification_is_a_separate_job_after_deploy_that_cannot_fail_the_run(self):
+    def build_steps(self):
+        return self.jobs["build"]["steps"]
+
+    def index_of_step(self, matches):
+        for index, step in enumerate(self.build_steps()):
+            if matches(step):
+                return index
+        self.fail("в задаче build нет нужного шага")
+
+    def indexnow_step(self):
+        return self.build_steps()[self.index_of_step(lambda step: step.get("id") == "indexnow")]
+
+    def test_manual_run_has_boolean_flag_to_send_all_pages(self):
+        triggers = self.workflow.get("on", self.workflow.get(True))
+        inputs = (triggers.get("workflow_dispatch") or {}).get("inputs", {})
+        self.assertIn("indexnow_all", inputs)
+        self.assertEqual(inputs["indexnow_all"]["type"], "boolean")
+        self.assertIs(inputs["indexnow_all"]["default"], False)
+
+    def test_changed_pages_step_sits_between_generate_site_and_upload(self):
+        generate = self.index_of_step(lambda step: step.get("name") == "Generate site")
+        indexnow = self.index_of_step(lambda step: step.get("id") == "indexnow")
+        upload = self.index_of_step(
+            lambda step: step.get("uses", "").startswith("actions/upload-pages-artifact"))
+        self.assertLess(generate, indexnow)
+        self.assertLess(indexnow, upload)
+
+    def test_changed_pages_step_cannot_fail_the_build_and_writes_urls_output(self):
+        step = self.indexnow_step()
+        self.assertIs(step["continue-on-error"], True)
+        self.assertIn("python generator/indexnow.py changed vn.neva.beauty", step["run"])
+        self.assertIn("inputs.indexnow_all && '--all'", step["run"])
+        self.assertIn("urls=", step["run"])
+        self.assertIn('"$GITHUB_OUTPUT"', step["run"])
+
+    def test_build_exposes_changed_urls_as_job_output(self):
+        self.assertEqual(self.jobs["build"]["outputs"]["indexnow_urls"],
+                         "${{ steps.indexnow.outputs.urls }}")
+
+    def test_notification_runs_after_build_and_deploy_only_when_urls_exist(self):
         job = self.jobs["indexnow"]
-        self.assertEqual(job["needs"], "deploy")
-        self.assertTrue(job["continue-on-error"])
+        self.assertEqual(set(job["needs"]), {"build", "deploy"})
+        self.assertIs(job["continue-on-error"], True)
+        self.assertEqual(job["if"], "needs.build.outputs.indexnow_urls != ''")
 
     def test_notification_job_needs_only_read_access_for_checkout(self):
         self.assertEqual(self.jobs["indexnow"]["permissions"], {"contents": "read"})
@@ -210,11 +540,12 @@ class DeployWorkflowTest(unittest.TestCase):
         names = [step.get("name") or step.get("uses") for step in self.jobs["deploy"]["steps"]]
         self.assertEqual(names, ["Deploy to GitHub Pages"])
 
-    def test_notification_reads_sitemap_from_checkout(self):
+    def test_notification_sends_urls_from_build(self):
         steps = self.jobs["indexnow"]["steps"]
         self.assertEqual(steps[0]["uses"], "actions/checkout@v4")
-        command = steps[-1]["run"]
-        self.assertIn("python generator/indexnow.py --sitemap-file vn.neva.beauty/sitemap.xml", command)
+        last = steps[-1]
+        self.assertEqual(last["env"]["INDEXNOW_URLS"], "${{ needs.build.outputs.indexnow_urls }}")
+        self.assertIn('python generator/indexnow.py send "$INDEXNOW_URLS"', last["run"])
 
 
 if __name__ == "__main__":

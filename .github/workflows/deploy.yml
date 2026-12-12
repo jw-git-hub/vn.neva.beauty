@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      indexnow_all:
+        description: "IndexNow: отправить все страницы sitemap, а не только изменённые"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -18,6 +23,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      indexnow_urls: ${{ steps.indexnow.outputs.urls }}
     steps:
       - uses: actions/checkout@v4
 
@@ -75,6 +82,20 @@ jobs:
       - name: Check layout
         run: python generator/check_layout.py
 
+      # IndexNow, часть 1. Какие страницы изменились, видно только сейчас: после выкладки
+      # на сайте уже новые. Каждая страница sitemap обоих языков сравнивается с той, что
+      # сейчас отдаёт сайт, без отпечатков ассетов (?v=…): правка CSS текст страниц не
+      # меняет; новая или недоступная страница считается изменённой. Ручной запуск с
+      # флажком indexnow_all берёт все адреса sitemap. Вывод — JSON-список адресов или
+      # пусто; сбой шага деплой не останавливает: скрипт пишет предупреждение и ничего
+      # не выводит, а continue-on-error страхует остальное.
+      - name: Changed pages for IndexNow
+        id: indexnow
+        continue-on-error: true
+        run: |
+          urls=$(python generator/indexnow.py changed vn.neva.beauty ${{ inputs.indexnow_all && '--all' || '' }})
+          echo "urls=$urls" >> "$GITHUB_OUTPUT"
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
@@ -91,14 +112,15 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v4
 
-  # IndexNow: Bing и Яндекс получают список адресов из sitemap.xml после выкладки. Ключ и адрес
-  # сервиса лежат в generator/data/site.yml, файл-ключ в корне сайта кладёт сборка. Это отдельная
-  # задача, а не шаг деплоя: сайт уже выложен, и сбой любого её шага (checkout, Python, сервис)
-  # не должен красить прогон — поэтому `continue-on-error`, а сам скрипт при любой беде только
-  # пишет предупреждение и выходит с нулём. Карта сайта берётся из checkout, а не с боевого
-  # домена: Pages отдаёт свежие файлы не сразу.
+  # IndexNow, часть 2: Bing и Яндекс узнают об изменённых страницах сразу после выкладки, а не
+  # при следующем обходе. Адреса приходят выходом задачи build; не изменилось ничего — задача
+  # пропускается. Ключ и адрес сервиса лежат в generator/data/site.yml, файл-ключ в корне сайта
+  # кладёт сборка. Это отдельная задача, а не шаг деплоя: сайт уже выложен, и сбой любого её
+  # шага (checkout, Python, сервис) не должен красить прогон — поэтому continue-on-error, а сам
+  # скрипт при любой беде только пишет предупреждение и выходит с нулём.
   indexnow:
-    needs: deploy
+    needs: [build, deploy]
+    if: needs.build.outputs.indexnow_urls != ''
     runs-on: ubuntu-latest
     continue-on-error: true
     permissions:
@@ -111,6 +133,8 @@ jobs:
           python-version: "3.12"
 
       - name: Notify IndexNow
+        env:
+          INDEXNOW_URLS: ${{ needs.build.outputs.indexnow_urls }}
         run: |
           pip install PyYAML==6.0.2
-          python generator/indexnow.py --sitemap-file vn.neva.beauty/sitemap.xml
+          python generator/indexnow.py send "$INDEXNOW_URLS"

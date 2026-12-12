@@ -201,7 +201,7 @@ price accuracy is guarded by an automated test.
 | **Graphics** | SVG icons, `WebP` with `JPG` fallback, decorative canvas background |
 | **Tests** | unit tests (`unittest`, `generator/tests/`), `check_prices.py` — price parity, `check_headings.py` — heading hierarchy (BeautifulSoup4), `check_fonts.py` — font coverage, `check_images.py` — image integrity, `check_contacts.py` — contact links, `check_i18n.py` — site languages, `check_layout.py` — text overlapping the price in "Popular" and narrow screens 250–403 px on every page, closed and with the menu open, and the header at the menu breakpoint 1199/1200 px with room for a seventh item without a dropdown (Playwright + Chrome) |
 | **Analytics** | Yandex.Metrica |
-| **CI/CD** | GitHub Actions → GitHub Pages, custom domain via `CNAME`; IndexNow notification after deploy |
+| **CI/CD** | GitHub Actions → GitHub Pages, custom domain via `CNAME`; IndexNow notification about changed pages after deploy |
 
 ### 🏗 Architecture
 
@@ -335,14 +335,18 @@ flowchart LR
 
 - **📣 IndexNow after deploy.** The build places a key file `<key>.txt` in the site root
   (it contains the key itself); the 32-character key and the service address live in
-  `generator/data/site.yml`, under `indexnow`. After the site is published, a separate
-  workflow job, `indexnow`, takes the addresses of both languages from `sitemap.xml` and
-  reports them to Bing and Yandex in a single request (`generator/indexnow.py`). The
-  sitemap is read from the checkout rather than the production domain: Pages does not
-  serve fresh files at once. It is a separate job with `continue-on-error: true` and
-  `contents: read` permissions: by then the site is already live, and any failure becomes a
-  warning in the log rather than a red run. The key can be rotated by replacing the value
-  in `site.yml` — the build deletes the old key file.
+  `generator/data/site.yml`, under `indexnow`. Also in the build, before publishing,
+  `generator/indexnow.py` compares every `sitemap.xml` page of both languages with the
+  live version, ignoring the `?v=` asset fingerprints (a CSS edit does not change the
+  page text): a new or unreachable page counts as changed. After the site is published, a
+  separate workflow job, `indexnow`, reports only the changed addresses to Bing and
+  Yandex in a single request, and is skipped when nothing changed. A manual workflow run
+  with the `indexnow_all` flag sends every `sitemap.xml` address — also the way to resend
+  if the service refused. A failure neither turns the run red nor holds up the deploy —
+  it stays a warning in the log: both the comparison step in the build and the sending job
+  run with `continue-on-error: true`, and the job has `contents: read` permissions. The
+  key can be rotated by replacing the value in `site.yml` — the build deletes the old key
+  file.
 
 - **✍️ Typography at render time.** `typography.py` applies per-language rules
   (`typography_rules.py`) to the finished HTML and inserts non-breaking spaces: short
@@ -378,7 +382,7 @@ flowchart LR
 │  ├─ translation_status.py   #   what is still untranslated
 │  ├─ typography.py           #   non-breaking spaces at render time
 │  ├─ long_words.py           #   soft hyphens in price-list words of 20+ letters
-│  ├─ indexnow.py             #   key file and IndexNow notification
+│  ├─ indexnow.py             #   key file and changed pages for IndexNow
 │  ├─ check_prices.py         #   price parity test
 │  ├─ check_headings.py       #   heading hierarchy check
 │  ├─ check_fonts.py          #   font subset coverage
@@ -440,6 +444,13 @@ Translation status — what is still untranslated and where string pairs disagre
 python generator/translation_status.py en
 ```
 
+Which pages would go to IndexNow after a deploy: the built pages are compared with the
+live site, nothing is sent to the service:
+
+```bash
+python generator/indexnow.py changed vn.neva.beauty
+```
+
 Favicons, app icons and the link preview card are generated from the logo ahead of
 time and committed to the repository — a regular build does not touch them. They only
 need regenerating when the logo changes (requires Pillow and macOS: the preview card
@@ -457,8 +468,10 @@ links, languages), uploads the `vn.neva.beauty/` folder as an artifact and deplo
 GitHub Pages. If any check fails, nothing reaches production.
 The production domain `vn.neva.beauty` is wired up via `CNAME`.
 
-After the deploy, a separate `indexnow` job gives Bing and Yandex the list of addresses
-from `sitemap.xml`. A failure of that job does not turn the run red.
+After the deploy, the `indexnow` job reports to Bing and Yandex the addresses of pages
+that changed against the live site; if nothing changed, the job is skipped. To send every
+address, run the workflow manually with the `indexnow_all` flag. A failure of that job
+does not turn the run red.
 
 </details>
 
