@@ -14,6 +14,12 @@ TRANSLATABLE_FIELDS = frozenset({
     "eyebrow", "lead", "caption", "task", "category",
 })
 LINE_SEPARATOR = "\n"  # строки H1 в source_strings склеиваются в один текст
+# Список-перевод другой длины допустим только здесь: строки заголовка переносятся
+# по-своему. У любого другого списка элемент стоит на своём месте по номеру, и короткий
+# или длинный перевод сдвинул бы его.
+FREE_LENGTH_FIELDS = ("hero_title_lines",)
+ROOT_NAME = "накладка"
+UNTRANSLATABLE = "поле не переводится, в переводе его быть не должно"
 
 
 def _join(path, key):
@@ -26,27 +32,53 @@ def is_container(value):
         isinstance(value, list) and bool(value) and all(isinstance(item, dict) for item in value))
 
 
+def _is_empty(value):
+    """Пустой лист: "", [] или null — ключ без значения в YAML (`intro:`)."""
+    return value is None or value == "" or value == []
+
+
 def _is_text(value):
     return isinstance(value, str) and bool(value.strip())
 
 
-def _leaf_problem(source, translation, path):
-    if isinstance(source, list):
-        if isinstance(translation, list) and translation and all(map(_is_text, translation)):
-            return None
+def _list_problem(source, translation, path, key):
+    if not (isinstance(translation, list) and translation and all(map(_is_text, translation))):
         return f"{path}: перевод должен быть непустым списком строк"
+    if key not in FREE_LENGTH_FIELDS and len(translation) != len(source):
+        return f"{path}: в мастере {len(source)} элементов, в переводе {len(translation)}"
+    return None
+
+
+def _leaf_problem(source, translation, path, key):
+    if isinstance(source, list):
+        return _list_problem(source, translation, path, key)
     return None if _is_text(translation) else f"{path}: перевод должен быть непустой строкой"
 
 
+def _merge_empty_leaf(source, overlay, key, path, problems):
+    """Лист, пустой в мастере: ключ необязателен, а текст в переводе — проблема."""
+    if key in overlay and not _is_empty(overlay[key]):
+        problems.append(f"{path}: в мастере пусто — перевод тоже пустой")
+    return copy.deepcopy(source)
+
+
 def _merge_leaf(source, overlay, key, path, problems):
+    if _is_empty(source):
+        return _merge_empty_leaf(source, overlay, key, path, problems)
     if key not in overlay:
         problems.append(f"{path}: нет перевода")
         return copy.deepcopy(source)
-    problem = _leaf_problem(source, overlay[key], path)
+    problem = _leaf_problem(source, overlay[key], path, key)
     if problem:
         problems.append(problem)
         return copy.deepcopy(source)
     return copy.deepcopy(overlay[key])
+
+
+def _merge_untranslated(value, overlay, key, path, problems):
+    if key in overlay:
+        problems.append(f"{path}: {UNTRANSLATABLE}")
+    return copy.deepcopy(value)
 
 
 def _merge_field(key, value, overlay, path, problems):
@@ -54,9 +86,7 @@ def _merge_field(key, value, overlay, path, problems):
         return _merge_leaf(value, overlay, key, path, problems)
     if is_container(value):
         return _merge_node(value, overlay.get(key), path, problems)
-    if key in overlay:
-        problems.append(f"{path}: поле не переводится, в переводе его быть не должно")
-    return copy.deepcopy(value)
+    return _merge_untranslated(value, overlay, key, path, problems)
 
 
 def _merge_dict(master, overlay, path, problems):
@@ -87,9 +117,13 @@ def _merge_node(master, overlay, path, problems):
     return _merge_dict(master, overlay, path, problems)
 
 
-def merge_translation(master, overlay):
-    """Мастер + накладка → (тексты языка, все проблемы перевода). Мастер не меняется."""
+def merge_translation(master, overlay, source=ROOT_NAME):
+    """Мастер + накладка → (тексты языка, все проблемы перевода). Мастер не меняется.
+    source — как назвать накладку в сообщении о её корне (файл языка)."""
     problems = []
+    if not isinstance(overlay, dict) and overlay is not None:
+        problems.append(f"{source}: в переводе должен быть словарь")
+        overlay = {}
     merged = _merge_node(master, overlay, "", problems)
     return merged, problems
 

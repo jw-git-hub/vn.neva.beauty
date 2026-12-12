@@ -80,6 +80,86 @@ class MergeTranslationTest(unittest.TestCase):
                          ["home.seo_title: перевод должен быть непустой строкой"])
 
 
+class EmptyMasterLeafTest(unittest.TestCase):
+    """Пустой лист мастера: ключ необязателен, а текст в переводе — проблема."""
+
+    def problems(self, master, translation):
+        return overlay.merge_translation(master, translation)[1]
+
+    def test_empty_master_string_allows_empty_translation(self):
+        master = {"page": {"intro": "", "h1": "Косметика"}}
+        self.assertEqual(self.problems(master, {"page": {"intro": "", "h1": "Cosmetics"}}), [])
+
+    def test_empty_master_leaf_does_not_need_the_key(self):
+        for empty in ("", []):
+            with self.subTest(empty=empty):
+                master = {"page": {"hero_title_lines": empty, "h1": "Косметика"}}
+                merged, problems = overlay.merge_translation(master, {"page": {"h1": "Cosmetics"}})
+                self.assertEqual(problems, [])
+                self.assertEqual(merged["page"]["hero_title_lines"], empty)
+
+    def test_text_in_place_of_an_empty_master_leaf_is_error(self):
+        for empty, text in (("", "Cancel a day ahead"), ([], ["Beauty"])):
+            with self.subTest(empty=empty):
+                master = {"page": {"hero_title_lines": empty, "h1": "Косметика"}}
+                wrong = {"page": {"hero_title_lines": text, "h1": "Cosmetics"}}
+                self.assertEqual(self.problems(master, wrong), [
+                    "page.hero_title_lines: в мастере пусто — перевод тоже пустой"])
+
+    def test_null_in_place_of_an_empty_master_leaf_is_fine(self):
+        """Ключ без значения в YAML (`intro:`) — тоже пустой лист, не текст."""
+        for empty in ("", []):
+            with self.subTest(empty=empty):
+                master = {"page": {"intro": empty, "h1": "Косметика"}}
+                merged, problems = overlay.merge_translation(
+                    master, {"page": {"intro": None, "h1": "Cosmetics"}})
+                self.assertEqual(problems, [])
+                self.assertEqual(merged["page"]["intro"], empty)
+
+
+class OverlayRootTest(unittest.TestCase):
+    def test_root_that_is_not_a_dictionary_names_the_file(self):
+        problems = overlay.merge_translation(MASTER, ["not", "a", "dictionary"],
+                                             "en/content.yml")[1]
+        self.assertEqual(problems[0], "en/content.yml: в переводе должен быть словарь")
+        self.assertFalse([problem for problem in problems if problem.startswith(":")])
+
+    def test_root_without_a_file_name_is_called_overlay(self):
+        problems = overlay.merge_translation(MASTER, "text")[1]
+        self.assertEqual(problems[0], "накладка: в переводе должен быть словарь")
+
+    def test_empty_overlay_root_is_not_a_root_problem(self):
+        self.assertNotIn("накладка: в переводе должен быть словарь",
+                         overlay.merge_translation(MASTER, None)[1])
+
+
+class ListLengthTest(unittest.TestCase):
+    MASTER = {"page": {"text": ["Раз", "Два"], "hero_title_lines": ["Красота", "в Дананге"]}}
+
+    def problems(self, text, lines=("Beauty",)):
+        translation = {"page": {"text": text, "hero_title_lines": list(lines)}}
+        return overlay.merge_translation(self.MASTER, translation)[1]
+
+    def test_list_of_other_length_is_a_problem_with_the_path(self):
+        for text in (["One"], ["One", "Two", "Three"]):
+            with self.subTest(text=text):
+                self.assertEqual(self.problems(text), [
+                    f"page.text: в мастере 2 элементов, в переводе {len(text)}"])
+
+    def test_list_of_the_same_length_passes(self):
+        self.assertEqual(self.problems(["One", "Two"]), [])
+
+    def test_hero_lines_may_change_length(self):
+        self.assertEqual(self.problems(["One", "Two"], lines=["A", "B", "C"]), [])
+
+    def test_only_hero_lines_may_change_length(self):
+        self.assertEqual(overlay.FREE_LENGTH_FIELDS, ("hero_title_lines",))
+
+    def test_list_with_an_empty_string_is_still_a_problem(self):
+        self.assertEqual(self.problems(["One", ""]), [
+            "page.text: перевод должен быть непустым списком строк"])
+
+
 class SourceStringsTest(unittest.TestCase):
     def test_paths_and_texts(self):
         strings = overlay.source_strings(MASTER)

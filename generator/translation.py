@@ -93,7 +93,8 @@ def translation_problems(site, content, prices, locale, main_locale, check_lock=
     if locale.code == main_locale.code:
         return LanguageData(copy.deepcopy(content),
                             price_translation.PriceTranslation.identity()), []
-    merged, merge_texts = overlay.merge_translation(content, load_overlay(locale.code))
+    merged, merge_texts = overlay.merge_translation(content, load_overlay(locale.code),
+                                                     f"{locale.code}/{CONTENT_FILE}")
     merge_problems = tag(translation_problem.CONTENT, merge_texts)
     problems = list(merge_problems)
     raw_catalog = load_price_catalog(locale.code)

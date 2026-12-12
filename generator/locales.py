@@ -4,6 +4,7 @@
 новый язык — новый файл, без правок в коде.
 """
 import copy
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from string import Formatter
@@ -16,6 +17,10 @@ LOCALES_DIR = ROOT / "data" / "locales"
 DEFAULT_OG_IMAGE = "/assets/img/og-default.jpg"
 REQUIRED_KEYS = ("code", "html_lang", "og_locale", "url_prefix", "ui")
 PRIVACY_FILE = "privacy.html"  # текст политики языка: data/locales/<код>/privacy.html
+EMPTY_VALUES = (None, [], "")  # «ничего не задано» в YAML: ключ без значения, [] и ""
+# Префикс адреса языка: пусто (корень домена) или «/» и слово: строчная латиница, цифры,
+# дефис, первая — буква. Без слеша в начале адрес склеился бы с доменом («beautyen»).
+_URL_PREFIX_RE = re.compile(r"(/[a-z][a-z0-9-]*)?")
 
 
 def _flatten(tree, prefix=""):
@@ -49,7 +54,18 @@ class Locale:
             raise KeyError(f"Нет строки интерфейса {key!r} в locales/{self.code}.yml")
         # Формат всегда, даже без параметров: строка с {title}, которому шаблон
         # не передал значение, должна уронить сборку, а не выйти на страницу скобками.
-        return self.ui[key].format(**params)
+        try:
+            return self.ui[key].format(**params)
+        except KeyError as error:
+            raise KeyError(f"locales/{self.code}.yml ui {key}: шаблон просит параметр "
+                           f"{error.args[0]!r}, передано {sorted(params)}") from error
+        except IndexError as error:
+            raise IndexError(f"locales/{self.code}.yml ui {key}: позиционная подстановка — "
+                             f"допустимы только именованные") from error
+        except ValueError as error:
+            raise ValueError(f"locales/{self.code}.yml ui {key}: строка не подставляется "
+                             f"({error}) — допустимы только простые именованные {{имя}}, "
+                             f"буквальные {{ и }} пишутся удвоенными") from error
 
     def format_from(self, price):
         """«от <цена>» — единая формулировка нижней границы для всех страниц и файлов."""
@@ -60,13 +76,46 @@ class Locale:
         return self.slugs.get(page_id, page_id)
 
 
-def parse_locale(data, source):
+def _check_content(data, source):
+    if not isinstance(data, dict):
+        raise ValueError(f"{source}: содержимое файла должно быть словарём ключей, "
+                         f"а не {data!r}")
+
+
+def _check_mapping(value, source, name, empty_allowed=False):
+    if isinstance(value, dict) or (empty_allowed and value in EMPTY_VALUES):
+        return
+    expected = "словарём или быть пустым" if empty_allowed else "словарём"
+    raise ValueError(f"{source}: {name} должен быть {expected}, а не {value!r}")
+
+
+def _check_slugs(slugs, source):
+    for page_id, slug in slugs.items():
+        if not (isinstance(page_id, str) and isinstance(slug, str)):
+            raise ValueError(f"{source}: slugs — строка → строка, а тут {page_id!r}: {slug!r}")
+
+
+def _check_url_prefix(prefix, source):
+    if not (isinstance(prefix, str) and _URL_PREFIX_RE.fullmatch(prefix.rstrip("/"))):
+        raise ValueError(f"{source}: url_prefix должен быть пустым (корень) или вида "
+                         f"\"/en\": слеш, строчная латиница, цифры, дефис, первая — буква; "
+                         f"а не {prefix!r}")
+
+
+def _check_contract(data, source):
+    _check_content(data, source)
     missing = [key for key in REQUIRED_KEYS if key not in data]
     if missing:
         raise ValueError(f"{source}: нет обязательных ключей {missing}")
-    if not isinstance(data["url_prefix"], str):
-        raise ValueError(f"{source}: url_prefix должен быть строкой (\"\" для корня), "
-                         f"а не {data['url_prefix']!r}")
+    _check_mapping(data["ui"], source, "ui")
+    for name in ("site", "slugs"):
+        _check_mapping(data.get(name), source, name, empty_allowed=True)
+    _check_slugs(data.get("slugs") or {}, source)
+    _check_url_prefix(data["url_prefix"], source)
+
+
+def parse_locale(data, source):
+    _check_contract(data, source)
     return Locale(
         code=data["code"], html_lang=data["html_lang"], og_locale=data["og_locale"],
         url_prefix=data["url_prefix"].rstrip("/"), ui=_flatten(data["ui"]),
@@ -150,6 +199,14 @@ def load_privacy(code, directory=LOCALES_DIR):
 SITE_TEXT_FIELDS = ("tagline", "location", "hours")
 SITE_LOCATION_FIELDS = ("city", "country")
 SITE_BUSINESS_FIELDS = ("description",)
+# Поля, у которых язык может иметь свой адрес (необязательны; сравнение по пути без номеров
+# списков). Сегодня пусто: английский файл переопределяет в блоке site только строки, а
+# карточка превью языка — поле og_image самого файла языка, не site.og_image. Ссылка на
+# сайт салона Самуи на своём языке (locations[].url, а с ней locations[].language)
+# добавится сюда, когда у th.neva.beauty появится английская версия. Остальное в блоке
+# site файла языка — только переводимые строки: валюта, телефон, мессенджеры и прочее
+# берутся из site.yml.
+SITE_LANGUAGE_LINKS = ()
 
 
 def _location_strings(places):
@@ -171,16 +228,93 @@ def site_strings(site):
     return strings
 
 
+LIST_INDEX_RE = re.compile(r"\[\d+\]")
+
+
+def _leaf_paths(node, path=""):
+    """Пути листьев дерева в форме site_strings: «locations[1].city». Пустой словарь или
+    список не в корне — лист: иначе он прошёл бы мимо белого списка, а merge_overrides
+    подменил бы им значение мастера (`same_as: []` стёр бы ссылки)."""
+    if isinstance(node, (dict, list)) and not node and path:
+        return [path]
+    if isinstance(node, dict):
+        children = [(f"{path}.{key}" if path else str(key), value) for key, value in node.items()]
+    elif isinstance(node, list):
+        children = [(f"{path}[{index}]", value) for index, value in enumerate(node)]
+    else:
+        return [path]
+    return [leaf for child_path, value in children for leaf in _leaf_paths(value, child_path)]
+
+
+def _untranslatable_problems(site, locale):
+    allowed = set(site_strings(site))
+    return [f"site {path}: поле не переводится — значение берётся из site.yml"
+            for path in _leaf_paths(locale.site)
+            if path not in allowed and LIST_INDEX_RE.sub("[]", path) not in SITE_LANGUAGE_LINKS]
+
+
 def site_problems(site, locale):
-    """Каждая строка site_strings должна быть в переопределениях site файла языка."""
+    """Блок site файла языка: каждая строка site_strings переведена (пустая строка мастера
+    допускает пустой перевод), а лишнего нет — кроме адресов из SITE_LANGUAGE_LINKS."""
     provided = site_strings(locale.site)
-    return [f"site {path}: нет перевода" for path in site_strings(site)
-            if not (isinstance(provided.get(path), str) and provided[path].strip())]
+    missing = [f"site {path}: нет перевода" for path, source in site_strings(site).items()
+               if source and not (isinstance(provided.get(path), str) and provided[path].strip())]
+    return missing + _untranslatable_problems(site, locale)
+
+
+def _fields(text):
+    """Поля строки как написано, (имя, преобразование, формат): «от {price}» →
+    [("price", None, "")], «{}» → [("", None, "")]. Удвоенные скобки — не поле.
+    Непарная скобка — ValueError."""
+    return [(name, conversion, spec)
+            for _, name, spec, conversion in Formatter().parse(text) if name is not None]
+
+
+def _field_text(name, conversion, spec):
+    """Поле, как оно записано в строке: «price!s:>10»."""
+    return name + (f"!{conversion}" if conversion else "") + (f":{spec}" if spec else "")
+
+
+def _is_positional(name):
+    """Поле без имени или с номером: «{}», «{0}», «{0.title}», «{[0]}»."""
+    head = re.split(r"[.\[]", name, maxsplit=1)[0]
+    return head == "" or head.isdigit()
 
 
 def _params(text):
-    """Имена параметров строки: «от {price}» → {"price"}. Удвоенные скобки — не параметр."""
-    return {name for _, name, _, _ in Formatter().parse(text) if name}
+    """Имена параметров строки: «от {price}» → {"price"}."""
+    return {name for name, _, _ in _fields(text) if name}
+
+
+def _syntax_problem(fields, key):
+    """Подстановка не простая именованная: позиционная или с преобразованием/форматом."""
+    positional = [name for name, _, _ in fields if _is_positional(name)]
+    if positional:
+        return (f"ui {key}: позиционная подстановка {{{positional[0]}}} — "
+                f"допустимы только именованные, как в русской строке")
+    decorated = [_field_text(*field) for field in fields if field[1] or field[2]]
+    if decorated:
+        return (f"ui {key}: подстановка {{{decorated[0]}}} с преобразованием или форматом — "
+                f"допустимы только простые именованные, как в русской строке")
+    return None
+
+
+def _names_problem(main_params, other_params, key):
+    # Лишний параметр здесь не проблема: английский заголовок «Prices — {title}» при русском
+    # «Цены» получает title от шаблона service.html.j2. Нет только потери: «from» вместо
+    # «от {price}» молча убрал бы цену.
+    lost = sorted(main_params - other_params)
+    return f"ui {key}: потерян параметр {{{lost[0]}}}" if lost else None
+
+
+def _params_problem(main_text, other_text, key):
+    try:
+        fields = _fields(other_text)
+    except ValueError:
+        return (f"ui {key}: непарная фигурная скобка — "
+                f"буквальные {{ и }} пишутся удвоенными")
+    return (_syntax_problem(fields, key)
+            or _names_problem(_params(main_text), {name for name, _, _ in fields}, key))
 
 
 def _key_problem(main, other, key):
@@ -188,13 +322,16 @@ def _key_problem(main, other, key):
         return f"ui {key}: нет перевода"
     if not isinstance(other.ui[key], str):
         return f"ui {key}: перевод должен быть строкой, а не {type(other.ui[key]).__name__}"
-    lost = sorted(_params(main.ui[key]) - _params(other.ui[key]))
-    return f"ui {key}: потерян параметр {{{lost[0]}}}" if lost else None
+    if main.ui[key].strip() and not other.ui[key].strip():
+        return f"ui {key}: пустой перевод"
+    return _params_problem(main.ui[key], other.ui[key], key)
 
 
 def ui_problems(main, other):
-    """Строки интерфейса перевода против основного языка. Ключи совпадают, параметры
-    русской строки сохранены: «from» вместо «from {price}» молча убрал бы цену."""
+    """Строки интерфейса перевода против основного языка. Ключи совпадают, перевод не пуст,
+    параметры русской строки сохранены, подстановки простые именованные: «from» вместо
+    «от {price}» молча убрал бы цену, а позиционная или непарная скобка уронила бы страницу
+    при отрисовке."""
     problems = [problem for key in sorted(main.ui)
                 if (problem := _key_problem(main, other, key))]
     problems += [f"ui {key}: лишний ключ — в основном языке его нет"

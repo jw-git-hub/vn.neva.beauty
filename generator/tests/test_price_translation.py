@@ -61,6 +61,24 @@ class CatalogProblemsTest(unittest.TestCase):
                       "не совпадают с масками ключа [0, 1]",
                       self.problems(descs={"{0} сеансов — курс {1} đ": "{0} sessions"}))
 
+    def test_desc_mask_with_anything_but_a_number_is_error_not_a_crash(self):
+        """Перевод разбирается как строка формата: именованное поле, пустое поле, одиночная
+        скобка, преобразование и формат дали бы KeyError, IndexError или ValueError при сборке."""
+        for translation in ("{0} sessions — course {1} đ {name}",
+                            "{0} sessions — course {1} đ {",
+                            "{0} sessions — course {1} đ }",
+                            "{0} sessions — course {1} đ {}",
+                            "{0} sessions — course {1!r} đ",
+                            "{0} sessions — course {1:>5} đ"):
+            with self.subTest(translation=translation):
+                self.assertEqual(
+                    self.problems(descs={"{0} сеансов — курс {1} đ": translation}),
+                    ["prices descs «{0} сеансов — курс {1} đ»: допустимы только маски {0}, {1}…"])
+
+    def test_name_with_braces_is_not_a_mask_problem(self):
+        """Названия и разделы не форматируются при сборке: скобки в них безопасны."""
+        self.assertEqual(self.problems(names={**CATALOG["names"], "Лицо": "Face {x}"}), [])
+
     def test_override_for_unknown_service_is_error(self):
         self.assertIn("prices overrides «smas-lifting»: такой услуги в прайсе нет",
                       self.problems(overrides={"smas-lifting": {"names": {"Лицо": "Face"}}}))

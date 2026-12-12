@@ -63,6 +63,11 @@ class TranslationTest(unittest.TestCase):
         self.assertTrue(any(problem.startswith("prices: файл должен быть словарём")
                             for problem in problems))
 
+    def test_overlay_that_is_not_a_dictionary_names_its_file(self):
+        problems = self.problems(overlay=["not", "a", "dictionary"])
+        self.assertTrue(any("en/content.yml: в переводе должен быть словарь" in problem
+                            for problem in problems))
+
     def test_ui_value_that_is_not_a_string_gives_a_line(self):
         for value in (5, None, {"note": None}):
             with self.subTest(value=value):
