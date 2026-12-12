@@ -4,6 +4,7 @@ import copy
 import tempfile
 from dataclasses import replace
 from pathlib import Path
+from unittest import mock
 
 import build
 import locales
@@ -203,15 +204,21 @@ class UiProblemsTest(unittest.TestCase):
             f"намеренный — в UI_EXTRA_PARAMS"])
 
     def test_extra_param_listed_for_the_key_is_allowed(self):
-        """Английский h2 «Prices — {title}» при русском «Цены»: параметр передаёт шаблон."""
-        ui = dict(self.main.ui, **{"service.price_title": "Prices — {title}"})
-        self.assertEqual(ui_problems(self.main, self.with_ui(ui)), [])
+        ui = dict(self.main.ui, **{"nav.home": "Home {brand}"})
+        with mock.patch.object(locales, "UI_EXTRA_PARAMS", {"nav.home": ("brand",)}):
+            self.assertEqual(ui_problems(self.main, self.with_ui(ui)), [])
 
     def test_other_extra_param_of_a_listed_key_is_error(self):
-        ui = dict(self.main.ui, **{"service.price_title": "Prices — {brand}"})
-        problems = ui_problems(self.main, self.with_ui(ui))
-        self.assertEqual(len(problems), 1)
-        self.assertIn("лишний параметр {brand}", problems[0])
+        """Разрешён только записанный параметр и только для своего ключа."""
+        cases = [({"nav.home": ("brand",)}, "Home {city}"),
+                 ({"nav.open_menu": ("brand",)}, "Home {brand}")]
+        for extra_params, text in cases:
+            with self.subTest(extra_params=extra_params, text=text):
+                ui = dict(self.main.ui, **{"nav.home": text})
+                with mock.patch.object(locales, "UI_EXTRA_PARAMS", extra_params):
+                    problems = ui_problems(self.main, self.with_ui(ui))
+                self.assertEqual(len(problems), 1)
+                self.assertTrue(problems[0].startswith("ui nav.home: лишний параметр {"))
 
     def test_extra_params_keys_exist_in_main_language(self):
         self.assertLessEqual(set(locales.UI_EXTRA_PARAMS), set(self.main.ui))
@@ -225,10 +232,10 @@ class UiProblemsTest(unittest.TestCase):
 
 class TemplateParamTest(unittest.TestCase):
     def test_unpassed_param_is_error_not_text(self):
-        """«Prices — {title}» без title не должно выйти на страницу фигурными скобками."""
-        locale = replace(load_locale("ru"), ui={"service.price_title": "Prices — {title}"})
+        """«Often Paired with {title}» без title не должно выйти на страницу фигурными скобками."""
+        locale = replace(load_locale("ru"), ui={"service.related_title": "Often Paired with {title}"})
         with self.assertRaises(KeyError):
-            locale.t("service.price_title")
+            locale.t("service.related_title")
 
 
 class SiteStringsTest(unittest.TestCase):

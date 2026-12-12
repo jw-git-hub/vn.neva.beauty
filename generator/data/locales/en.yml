@@ -86,14 +86,10 @@ ui:
   booking:
     eyebrow: "Booking"
     lead: "We'll reply by message and find a time that works for you."
-  # price_title, benefits_title и related_title несут название услуги: в русском эти
-  # h2 одинаковы на всех страницах услуг, в английском — нет (спека, раздел 12).
   service:
     hero_alt: "{title} — Neva Beauty, Da Nang"
     benefits_eyebrow: "Benefits"
-    benefits_title: "Why {title} Works"
     price_eyebrow: "Pricing"
-    price_title: "Prices — {title}"
     price_lead: "Prices are listed in Vietnamese dong (đ)."
     price_line_from: "From {price}. By appointment only."
     price_line_exact: "Price: {price}. By appointment only."
@@ -103,7 +99,7 @@ ui:
     col_price: "Price"
     col_compare: "Treatment and what it addresses"
     related_eyebrow: "Round Out Your Care"
-    related_title: "Related to {title}"
+    related_title: "Often Paired with {title}"
     catalog_name: "{title} — prices"
   category:
     eyebrow: "Treatment Category"

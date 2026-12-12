@@ -94,23 +94,6 @@ def check(page, found):
     return errors
 
 
-# Ключ — язык страницы (<html lang>): одинаковый h2 считается дублем только внутри языка.
-# Известный остаток дублей h2, ещё не разобранный. Правило уникальности введено
-# вместе с заголовками блока записи, а на эти три группы заказчик правку текста
-# пока не давал. Список именной и конечный: новый дубль проверка поймает сразу,
-# а этот остаток виден в коде и не притворяется, что его нет.
-# Как это решено на th.neva.beauty: «Цены» → «Сколько стоит <услуга> …?»,
-# «Смотрите также» → «Что выбирают вместе с услугой «<название>»» — оба
-# собираются шаблоном из title страницы; «Почему это работает» потребует текста.
-KNOWN_SHARED_H2 = {
-    "ru": {
-        "Почему это работает",
-        "Цены",
-        "Смотрите также",
-    },
-}
-
-
 def main_h2(page):
     """h2 внутри <main>. Подвал не в счёт: «Услуги» и «Контакты» стоят там на
     каждой странице по определению, и это не дубли-заголовки, а навигация."""
@@ -127,13 +110,13 @@ def page_lang(page):
 
 
 def shared_h2(pages_):
-    """Один и тот же h2 на нескольких страницах одного языка."""
+    """Один и тот же h2 на нескольких страницах одного языка. Язык — <html lang> страницы:
+    перевод того же заголовка на другом языке дублем не считается."""
     seen = defaultdict(list)
     for page in pages_:
         lang = page_lang(page)
         for text in main_h2(page):
-            if text not in KNOWN_SHARED_H2.get(lang, set()):
-                seen[(lang, text)].append(page_name(page))
+            seen[(lang, text)].append(page_name(page))
     errors = []
     for (lang, text), where in sorted(seen.items()):
         if len(where) > 1:
@@ -148,8 +131,7 @@ def main():
     errors += [error for page in all_pages
                if (error := h1_name_error(page_name(page), parse(page)))]
     errors += shared_h2(all_pages)
-    print(f"страниц проверено: {len(all_pages)}, "
-          f"известных дублей в исключениях: {sum(len(known) for known in KNOWN_SHARED_H2.values())}")
+    print(f"страниц проверено: {len(all_pages)}")
     print("\n".join(errors) if errors else
           "HEADINGS OK — иерархия без пропусков, h1 начинается с названия страницы, "
           "h2 не повторяются")

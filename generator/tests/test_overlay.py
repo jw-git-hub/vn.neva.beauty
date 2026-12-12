@@ -168,7 +168,7 @@ class SourceStringsTest(unittest.TestCase):
         self.assertEqual(strings["services.lpg-massazh.title"], "LPG-массаж")
         self.assertNotIn("home.popular[0].name", strings)
 
-    def test_real_master_has_450_fields(self):
-        """06.12.2026: 414 → 416 — вернулись поля h1 эпиляции и тату; +33 — услуга Tokio Inkarami, +1 — её price_lead."""
+    def test_real_master_has_469_fields(self):
+        """12.12.2026: 450 → 469 — свои заголовки блоков преимуществ (+9 услуг) и цен (+10 услуг)."""
         import build
-        self.assertEqual(len(overlay.source_strings(build.load()[1])), 450)
+        self.assertEqual(len(overlay.source_strings(build.load()[1])), 469)

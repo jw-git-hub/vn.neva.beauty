@@ -244,6 +244,7 @@ services:
       and the appearance of cellulite, and restores the skin's firmness, with no surgery and no recovery
       period. At Neva Beauty, LPG massage is done on the body and the face, as a single session or a course,
       and it is comfortable even in Da Nang's hot climate.
+    benefits_title: What Does LPG Massage Do?
     benefits:
     - title: Comprehensive Non-Surgical Body Contouring
       text: LPG massage effectively combats localized fat deposits, cellulite and sagging skin in the toughest
@@ -257,6 +258,7 @@ services:
     - title: Visible Results
       text: LPG massage helps improve skin firmness and reduce fluid retention and the feeling of heaviness,
         and completing a full course helps reinforce the results.
+    price_title: LPG Massage Prices in Da Nang
     faq:
     - q: Is LPG massage painful?
       a: 'LPG massage at Neva Beauty in Da Nang is usually comfortable and painless: it is a mechanical vacuum-roller
@@ -296,6 +298,7 @@ services:
       It is usually painless, with no bruising and no recovery period. At Neva Beauty, Endosphere therapy is done
       on the body and the face, as a single session or a course, and it is comfortable even in Da Nang's
       hot climate.
+    benefits_title: What Does Endosphere Therapy Do?
     benefits:
     - title: Solutions for Aesthetic Concerns
       text: Endosphere therapy effectively eliminates cellulite, fluid retention and localized fat deposits,
@@ -309,6 +312,7 @@ services:
     - title: A Versatile Method
       text: Endosphere therapy is suitable both for body shaping and for gentle rejuvenation and relief
         of muscle tension in the face.
+    price_title: Endosphere Therapy Prices in Da Nang
     faq:
     - q: Is Endosphere therapy painful?
       a: 'Endosphere therapy at Neva Beauty in Da Nang is usually comfortable and painless: it is a mechanical
@@ -347,6 +351,7 @@ services:
       areas of the body: the abdomen, thighs and arms. At Neva Beauty, cavitation is done as a single
       session or a course, usually painlessly and with no recovery period, and it is comfortable even in Da Nang''s
       hot climate.'
+    benefits_title: What Does Ultrasonic Cavitation Do?
     benefits:
     - title: Effective Slimming
       text: Ultrasonic cavitation successfully tackles dense fat deposits on the abdomen, thighs and arms
@@ -360,6 +365,7 @@ services:
     - title: A Versatile Method
       text: Ultrasonic cavitation is suitable for any skin type and works effectively for both women and
         men who want to improve their body contours.
+    price_title: Ultrasonic Cavitation Prices in Da Nang
     faq:
     - q: Is ultrasonic cavitation painful?
       a: 'Ultrasonic cavitation at Neva Beauty in Da Nang is a non-surgical, device-based treatment: it
@@ -397,6 +403,7 @@ services:
       treatment rather than a course. It is done on the face, neck and decollete, and also on body areas
       (abdomen, arms, thighs). Results develop gradually and are long-lasting. There is no recovery period,
       and the treatment is comfortable even in Da Nang's hot climate.
+    benefits_title: What Does HIFU Treatment Do?
     benefits:
     - title: Comprehensive Rejuvenation
       text: HIFU works effectively on the face, neck, decollete area and body, eliminating age-related
@@ -410,6 +417,7 @@ services:
     - title: A Versatile Method
       text: HIFU suits any skin type and can both treat the delicate area around the eyes and correct
         volume in the abdomen or thighs.
+    price_title: HIFU Treatment Prices in Da Nang
     faq:
     - q: Is HIFU treatment painful?
       a: 'HIFU treatment at Neva Beauty in Da Nang is comfortable: during the session you feel warmth
@@ -450,6 +458,7 @@ services:
       on acne scars and other scars. The main areas are the face, neck and decollete; Morpheus8 is also
       done on body areas. The number of sessions is tailored individually at the consultation. By appointment
       only.
+    benefits_title: What Does Morpheus8 RF Microneedling Do?
     benefits:
     - title: A Comprehensive Solution
       text: Morpheus8 effectively eliminates sagging skin, wrinkles, enlarged pores and acne scars
@@ -463,6 +472,7 @@ services:
     - title: Versatility
       text: RF microneedling suits any skin type and can be used all year round, which matters when you
         live in the tropics.
+    price_title: Morpheus8 RF Microneedling Prices in Da Nang
     faq:
     - q: Is Morpheus8 painful?
       a: Morpheus8 at Neva Beauty in Da Nang is an RF microneedling treatment, so it is felt
@@ -504,6 +514,7 @@ services:
       production. The built-in cooling system makes the treatment comfortable. The main areas are the
       face, neck, decollete and hands. The number of treatments is tailored individually at the consultation.
       By appointment only.'
+    benefits_title: What Does M22 Photorejuvenation Do?
     benefits:
     - title: Comprehensive Renewal and Treatment
       text: M22 effectively deals with age spots, visible blood vessels and acne, restoring a healthy,
@@ -517,6 +528,7 @@ services:
     - title: A Versatile Solution
       text: The wide range of M22 filters allows the settings to be tailored individually for any skin
         type and for delicate areas.
+    price_title: M22 Photorejuvenation Prices in Da Nang
     faq:
     - q: Is M22 photorejuvenation painful?
       a: 'M22 photorejuvenation at Neva Beauty in Da Nang is comfortable: it is a light-based treatment
@@ -572,6 +584,7 @@ services:
     - title: Versatility
       text: Facial treatments suit any skin type and age, and some programs can give visible results after
         the very first visit.
+    price_title: Facial Treatment Prices in Da Nang
     faq:
     - q: What do facial treatments at Neva Beauty include?
       a: 'Facial treatments at Neva Beauty in Da Nang include a deep cleansing facial, an ultrasonic cleansing
@@ -615,6 +628,7 @@ services:
     intro: Laser hair removal at Neva Beauty, a beauty center in Da Nang, removes unwanted hair by targeting
       the hair root with a laser. It is suitable for any area of the face and body, for women and men,
       and it is gentle on the skin even under Da Nang's tropical sun.
+    benefits_title: What Are the Benefits of Laser Hair Removal?
     benefits:
     - title: For Women and Men
       text: Laser hair removal is offered to both women and men, and the center's price list has separate
@@ -625,6 +639,7 @@ services:
       text: By targeting the hair root, laser hair removal gives long-lasting smoothness.
     - title: Versatility
       text: Laser hair removal is suitable for any area of the body.
+    price_title: Laser Hair Removal Prices in Da Nang
     faq:
     - q: Is laser hair removal painful?
       a: 'Most people find laser hair removal at Neva Beauty in Da Nang comfortable and experience it as
@@ -699,6 +714,7 @@ services:
       them naturally. The method works on tattoos of any size and color, suits any skin type and usually
       leaves no scars. A tattoo is removed over several sessions with intervals between them; the number of sessions
       is tailored individually. By appointment only.
+    benefits_title: What Are the Benefits of Laser Tattoo Removal?
     benefits:
     - title: Solutions for Any Aesthetic Concern
       text: Laser tattoo removal effectively handles pigments of different colors and depths, restoring
@@ -711,6 +727,7 @@ services:
     - title: A Versatile Method
       text: Laser tattoo removal suits any skin type and can be performed on the most sensitive areas of
         the body.
+    price_title: Laser Tattoo Removal Prices in Da Nang
     faq:
     - q: Is laser tattoo removal painful?
       a: 'Laser tattoo removal at Neva Beauty in Da Nang is bearable, but it is felt more strongly than
@@ -779,6 +796,7 @@ services:
       usually leaves no scars, regardless of how long ago the makeup was applied. Permanent makeup is removed over several
       sessions with intervals between them; the number of sessions is tailored individually. By appointment
       only.
+    benefits_title: What Are the Benefits of Laser Permanent Makeup Removal?
     benefits:
     - title: Eliminates Any Flaws
       text: In permanent makeup removal, the laser handles the most stubborn and unflattering pigment shades
@@ -792,6 +810,7 @@ services:
     - title: A Versatile Method
       text: Permanent makeup removal suits all skin types and facial areas, regardless of how long ago
         the cosmetic tattoo was applied.
+    price_title: Permanent Makeup Removal Prices in Da Nang
     faq:
     - q: Is laser permanent makeup removal painful?
       a: 'Laser permanent makeup removal at Neva Beauty in Da Nang is bearable, but it is felt more strongly

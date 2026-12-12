@@ -66,9 +66,7 @@ ui:
   service:
     hero_alt: "{title} — Neva Beauty, Дананг"
     benefits_eyebrow: "Преимущества"
-    benefits_title: "Почему это работает"
     price_eyebrow: "Стоимость"
-    price_title: "Цены"
     price_lead: "Указаны во вьетнамских донгах (đ)."
     price_line_from: "Цена — от {price}. Приём по записи."
     price_line_exact: "Цена — {price}. Приём по записи."
@@ -78,7 +76,7 @@ ui:
     col_price: "Цена"
     col_compare: "Процедура и с чем она работает"
     related_eyebrow: "Дополните уход"
-    related_title: "Смотрите также"
+    related_title: "Что выбирают вместе с услугой «{title}»"
     catalog_name: "{title} — цены"
   category:
     eyebrow: "Направление"
