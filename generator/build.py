@@ -2,7 +2,7 @@ import json, re, urllib.parse, yaml
 from pathlib import Path
 from markupsafe import Markup
 from jinja2 import Environment, FileSystemLoader, select_autoescape
-import contacts, images, indexnow, language_redirect, language_switch, long_words, pages, sitewide, taxonomy, translation, typography
+import contacts, images, indexnow, language_redirect, language_switch, long_words, page_changes, pages, sitewide, taxonomy, translation, typography
 from locales import load_locale, load_privacy, localized_site
 from routes import NOT_FOUND, Routes
 
@@ -44,13 +44,19 @@ def load_x_default_locale(site):
         raise ValueError("В site.yml не задан x_default_locale (язык для hreflang x-default)")
     return code
 
-def write(path: Path, html: str) -> bool:
-    """Пишет файл и возвращает True, если содержимое изменилось (нужно для lastmod в sitemap)."""
+def write(path: Path, html: str):
+    """Пишет файл сайта и печатает его путь от корня репозитория."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    changed = not path.exists() or path.read_text(encoding="utf-8") != html
     path.write_text(html, encoding="utf-8")
     print("→", path.relative_to(OUT.parent))
-    return changed
+
+def write_page(path: Path, html: str) -> bool:
+    """Пишет страницу и возвращает True, если она изменилась по существу (нужно для lastmod
+    в sitemap). Новый отпечаток бандла `?v=` не в счёт (page_changes): правка одного CSS
+    не передатирует сайт, а ссылка с новым отпечатком всё равно попадает в файл."""
+    previous_html = path.read_text(encoding="utf-8") if path.exists() else None
+    write(path, html)
+    return page_changes.is_changed(html, previous_html)
 
 def make_env(locale, routes, base_path, site):
     """Окружение Jinja одного языка: строки интерфейса и адреса берутся из языка."""
@@ -88,10 +94,10 @@ def make_env(locale, routes, base_path, site):
     return e
 
 def build_locale(site, content, prices, locale, routes, base_path, main_locale):
-    """Собирает все страницы одного языка. Возвращает ({путь: изменилась ли страница},
-    контент языка). Контент языка — копия мастера или мастер с накладкой перевода
-    (translation.prepare): сборка подставляет в тексты цены и ссылки, и следующий язык
-    должен получить исходник, а не раскрытые плейсхолдеры."""
+    """Собирает все страницы одного языка. Возвращает ({путь: изменилась ли страница
+    по существу — write_page}, контент языка). Контент языка — копия мастера или мастер
+    с накладкой перевода (translation.prepare): сборка подставляет в тексты цены и ссылки,
+    и следующий язык должен получить исходник, а не раскрытые плейсхолдеры."""
     language = translation.prepare(site, content, prices, locale, main_locale)
     site = localized_site(site, locale)
     content = language.content
@@ -104,7 +110,7 @@ def build_locale(site, content, prices, locale, routes, base_path, main_locale):
     changed = {}
     for page_id, html in pages.build_all(ctx, load_privacy(locale.code)):
         html = typography.bind_short_words(html, locale.html_lang)
-        changed[routes.path(locale, page_id)] = write(OUT / routes.out_file(locale, page_id), html)
+        changed[routes.path(locale, page_id)] = write_page(OUT / routes.out_file(locale, page_id), html)
     return changed, content
 
 def write_sitewide(site, contents, prices, locales, routes, changed, urls, base_path):

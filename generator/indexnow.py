@@ -7,9 +7,10 @@
 2. В сборке, до выкладки, режим `changed` сравнивает каждую страницу sitemap.xml (оба языка)
    с той, что сейчас отдаёт живой сайт. Что изменилось, видно только сейчас: после выкладки
    на сайте уже новые страницы. Отпечатки ассетов (`?v=…`) при сравнении вырезаются: правка
-   CSS меняет ссылку на бандл во всех страницах, но не их текст. Новая страница (на сайте её
-   нет) и страница, которую сайт не отдал, считаются изменёнными: лучше лишний адрес,
-   чем пропущенный. Результат — JSON-список адресов одной строкой в stdout.
+   CSS меняет ссылку на бандл во всех страницах, но не их текст; то же сравнение даёт дату
+   lastmod в sitemap (page_changes.py). Новая страница (на сайте её нет) и страница, которую
+   сайт не отдал, считаются изменёнными: лучше лишний адрес, чем пропущенный. Результат —
+   JSON-список адресов одной строкой в stdout.
 3. После выкладки отдельная задача деплоя запускает режим `send`: он одним запросом
    отправляет присланный список адресов сервису.
 
@@ -39,13 +40,14 @@ from pathlib import Path
 
 import yaml
 
+import page_changes
+
 SITE_FILE = Path(__file__).resolve().parent / "data" / "site.yml"
 KEY_PATTERN = re.compile(r"[0-9a-f]{32}")
 KEY_FILE_EXTENSION = ".txt"
 SITEMAP_FILE = "sitemap.xml"
 PAGE_FILE = "index.html"
 SITEMAP_NAMESPACE = {"sitemap": "http://www.sitemaps.org/schemas/sitemap/0.9"}
-ASSET_VERSION_PATTERN = re.compile(r"\?v=[0-9a-f]+")  # формат sitewide.asset_url
 JSON_CONTENT_TYPE = "application/json; charset=utf-8"
 USER_AGENT = "vn.neva.beauty deploy (IndexNow)"
 REQUEST_TIMEOUT_SECONDS = 30
@@ -137,17 +139,10 @@ def read_live(url):
         return None
 
 
-def is_changed(built_html, live_html):
-    """Страница изменилась, если живой не получен или тексты различаются без `?v=` ассетов:
-    правка одного CSS текст страниц не меняет, и сообщать о ней поисковику незачем."""
-    if live_html is None:
-        return True
-    return ASSET_VERSION_PATTERN.sub("", built_html) != ASSET_VERSION_PATTERN.sub("", live_html)
-
-
 def changed_urls(urls, read_built, read_live):
-    """Адреса изменившихся страниц в порядке `urls`."""
-    return [url for url in urls if is_changed(read_built(url), read_live(url))]
+    """Адреса изменившихся страниц в порядке `urls`. Живая страница не получена (None) —
+    изменилась; сравнение без отпечатков ассетов (page_changes)."""
+    return [url for url in urls if page_changes.is_changed(read_built(url), read_live(url))]
 
 
 def changed_pages_json(site_dir, notify_all, fetch=None):
