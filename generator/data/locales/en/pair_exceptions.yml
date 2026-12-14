@@ -101,18 +101,3 @@ exceptions:
     check: terms
     term: non-surgical
     reason: '«Безоперационная аппаратная коррекция фигуры» — одно словосочетание: «non-surgical body contouring» переводит оба термина, «безоперационная» и «коррекция фигуры» (глоссарий: Non-Surgical Body Contouring). Второе «non-surgical» дало бы «non-surgical, device-based non-surgical body contouring». Находка подсчёта вхождений required (2026-11-10). Снимается только «non-surgical».'
-  - path: services.morpheus-8-rf-lifting.benefits[0].text
-    check: numbers
-    reason: &device_name 'Карточка «Why … Works» называет аппарат (отложенная находка GEO-04, этап 11): русская страница называет процедуру «Morpheus 8», а части аппарата — его манипулы, встроенная система охлаждения и световые импульсы платформы M22. В русской карточке название не стоит, поэтому проверка чисел видит лишние 8 или 22 — это часть названия аппарата по глоссарию (Morpheus8, M22), а не число. Других чисел в строке нет ни в русском, ни в английском.'
-  - path: services.morpheus-8-rf-lifting.benefits[1].text
-    check: numbers
-    reason: *device_name
-  - path: services.morpheus-8-rf-lifting.benefits[2].text
-    check: numbers
-    reason: *device_name
-  - path: services.fotoomolozhenie-m22.benefits[1].text
-    check: numbers
-    reason: *device_name
-  - path: services.fotoomolozhenie-m22.benefits[2].text
-    check: numbers
-    reason: *device_name

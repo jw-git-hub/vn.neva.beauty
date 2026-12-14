@@ -246,18 +246,14 @@ services:
       and it is comfortable even in Da Nang's hot climate.
     benefits_title: What Does LPG Massage Do?
     benefits:
-    - title: Comprehensive Non-Surgical Body Contouring
-      text: LPG massage effectively combats localized fat deposits, cellulite and sagging skin in the toughest
-        problem areas.
-    - title: Safe and Physiological
-      text: LPG massage is based on natural stimulation of the tissues with no damage to blood vessels,
-        so the treatment is usually comfortable and involves no downtime.
-    - title: Deep Wellness
-      text: LPG massage is suitable both for body contouring and for gentle lifting and detoxification
-        of the facial skin.
-    - title: Visible Results
-      text: LPG massage helps improve skin firmness and reduce fluid retention and the feeling of heaviness,
-        and completing a full course helps reinforce the results.
+    - title: Does LPG Massage Help with Cellulite?
+      text: Yes. LPG massage helps reduce the signs of cellulite and restores the skin's firmness, and on the body it also shapes the silhouette.
+    - title: When Can I Get Back to My Routine after LPG Massage?
+      text: 'Right after the session: LPG massage does not damage the skin and requires no recovery period.'
+    - title: Is LPG Massage Done on the Face?
+      text: Yes. At Neva Beauty, LPG massage is done on both the body and the face; on the face, it provides gentle lifting and lymphatic drainage.
+    - title: How Does LPG Massage Work?
+      text: 'LPG massage is a mechanical vacuum-roller massage: it activates lymphatic drainage and helps reduce fluid retention and the feeling of heaviness, and a course of sessions helps reinforce the results.'
     price_title: LPG Massage Prices in Da Nang
     faq:
     - q: Is LPG massage painful?
@@ -300,18 +296,14 @@ services:
       hot climate.
     benefits_title: What Does Endosphere Therapy Do?
     benefits:
-    - title: Solutions for Aesthetic Concerns
-      text: Endosphere therapy effectively eliminates cellulite, fluid retention and localized fat deposits,
-        refining the silhouette.
-    - title: Safety and Comfort
-      text: Endosphere therapy is usually painless, leaves no bruising and does not damage blood vessels, while
-        providing a pleasant, relaxing effect.
-    - title: Deep Lymphatic Drainage
-      text: Endosphere therapy activates the body's internal processes of detoxification and metabolism,
-        working at a level that manual massage cannot reach.
-    - title: A Versatile Method
-      text: Endosphere therapy is suitable both for body shaping and for gentle rejuvenation and relief
-        of muscle tension in the face.
+    - title: Does Endosphere Therapy Help with Fluid Retention?
+      text: Yes. Endosphere therapy helps reduce fluid retention and the signs of cellulite, and on the body it also shapes the silhouette.
+    - title: Does Endosphere Therapy Leave Bruises?
+      text: No. Endosphere therapy leaves no bruising, is usually painless and requires no recovery period.
+    - title: How Does Endosphere Therapy Work?
+      text: 'Endosphere therapy is a mechanical compressive microvibration massage: it activates lymphatic drainage and restores the skin''s firmness.'
+    - title: How Does Endosphere Therapy Benefit the Face?
+      text: It provides lymphatic drainage, gentle rejuvenation and relief of muscle tension. At Neva Beauty, Endosphere therapy is done on both the body and the face.
     price_title: Endosphere Therapy Prices in Da Nang
     faq:
     - q: Is Endosphere therapy painful?
@@ -353,18 +345,14 @@ services:
       hot climate.'
     benefits_title: What Does Ultrasonic Cavitation Do?
     benefits:
-    - title: Effective Slimming
-      text: Ultrasonic cavitation successfully tackles dense fat deposits on the abdomen, thighs and arms
-        that are hard to reduce by dieting.
-    - title: Safety and Comfort
-      text: An ultrasonic cavitation session is usually painless, with no damage to the skin, so you can return
-        to your usual routine right away.
-    - title: Deep Action
-      text: In ultrasonic cavitation, ultrasound penetrates precisely into the subcutaneous fat, breaking
-        down the structure of fat cell membranes at the cellular level.
-    - title: A Versatile Method
-      text: Ultrasonic cavitation is suitable for any skin type and works effectively for both women and
-        men who want to improve their body contours.
+    - title: Can Ultrasonic Cavitation Reduce Abdominal Fat?
+      text: 'Yes. Ultrasonic cavitation reduces localized fat deposits and the circumference of targeted areas of the body: the abdomen, thighs and arms.'
+    - title: What Does Ultrasonic Cavitation Feel Like?
+      text: Slight warmth. An ultrasonic cavitation session is usually painless, does not damage the skin and requires no recovery period.
+    - title: How Does Cavitation Act on Fat Cells?
+      text: Ultrasound waves act on fat cells and break them down, which is how cavitation reduces the circumference of targeted areas without surgery.
+    - title: Is Ultrasonic Cavitation Suitable for Men?
+      text: Yes. Ultrasonic cavitation is done for both women and men who want to improve their body contours.
     price_title: Ultrasonic Cavitation Prices in Da Nang
     faq:
     - q: Is ultrasonic cavitation painful?
@@ -405,18 +393,14 @@ services:
       and the treatment is comfortable even in Da Nang's hot climate.
     benefits_title: What Does HIFU Treatment Do?
     benefits:
-    - title: Comprehensive Rejuvenation
-      text: HIFU works effectively on the face, neck, decollete area and body, eliminating age-related
-        changes at different levels.
-    - title: Safety with No Downtime
-      text: HIFU treatment does not damage the surface of the skin, which is crucial under strong sun
-        exposure and in Vietnam's hot climate.
-    - title: Deep Action
-      text: In HIFU treatment, ultrasound stimulates the production of your own collagen and elastin,
-        triggering natural regeneration processes from within.
-    - title: A Versatile Method
-      text: HIFU suits any skin type and can both treat the delicate area around the eyes and correct
-        volume in the abdomen or thighs.
+    - title: Can HIFU Be Done on the Body?
+      text: 'Yes. Besides the face, neck and decollete, HIFU at Neva Beauty is also done on body areas: the abdomen, arms and thighs.'
+    - title: Is There Any Downtime after HIFU?
+      text: No. HIFU treatment does not damage the surface of the skin and requires no recovery period, which matters under strong sun exposure and in Vietnam's hot climate.
+    - title: How Does HIFU Treatment Work?
+      text: Focused ultrasound acts on the deep muscle and connective-tissue layer (SMAS) and stimulates the production of your own collagen, restoring definition to the facial contours.
+    - title: How Long Do HIFU Results Last?
+      text: 'HIFU results are long-lasting: they develop gradually as your own collagen is produced. The treatment is repeated as needed.'
     price_title: HIFU Treatment Prices in Da Nang
     faq:
     - q: Is HIFU treatment painful?
@@ -460,18 +444,14 @@ services:
       only.
     benefits_title: What Does Morpheus8 RF Microneedling Do?
     benefits:
-    - title: A Comprehensive Solution
-      text: Morpheus8 effectively eliminates sagging skin, wrinkles, enlarged pores and acne scars
-        through deep collagen stimulation.
-    - title: Safety and Comfort
-      text: Morpheus8 handpieces with insulated needles allow precise control of the treatment
-        depth, keeping damage to the epidermis to a minimum.
-    - title: A Deep Lifting Effect
-      text: By working at the level of the subcutaneous fat, Morpheus8 provides long-lasting tissue
-        firming that ordinary facials cannot achieve.
-    - title: Versatility
-      text: RF microneedling suits any skin type and can be used all year round, which matters when you
-        live in the tropics.
+    - title: Does Morpheus8 Help with Acne Scars?
+      text: Yes. Morpheus8 RF microneedling works on acne scars and other scars, and it also firms the skin, smooths wrinkles and tightens pores.
+    - title: Why Does Morpheus8 Use Insulated Needles?
+      text: Insulated needles allow precise control of the treatment depth and keep damage to the surface of the skin to a minimum. The treatment does not require a lengthy recovery.
+    - title: How Does Morpheus8 Work?
+      text: Microneedles deliver radiofrequency energy into the deep layers of the skin and stimulate collagen production. The effect develops gradually and is long-lasting.
+    - title: Can Morpheus8 Be Done All Year Round?
+      text: Yes. Morpheus8 RF microneedling can be used all year round and suits any skin type, which matters when you live in the tropics.
     price_title: Morpheus8 RF Microneedling Prices in Da Nang
     faq:
     - q: Is Morpheus8 painful?
@@ -516,18 +496,14 @@ services:
       By appointment only.'
     benefits_title: What Does M22 Photorejuvenation Do?
     benefits:
-    - title: Comprehensive Renewal and Treatment
-      text: M22 effectively deals with age spots, visible blood vessels and acne, restoring a healthy,
-        even complexion to the face.
-    - title: Safety and Smart Control
-      text: The built-in cooling system of the M22 platform makes the treatment as comfortable as possible,
-        minimizing discomfort.
-    - title: Deep Skin Stimulation
-      text: Light pulses from the M22 platform activate the production of your own collagen and elastin,
-        increasing skin density and giving a long-lasting lifting effect.
-    - title: A Versatile Solution
-      text: The wide range of M22 filters allows the settings to be tailored individually for any skin
-        type and for delicate areas.
+    - title: Does M22 Remove Age Spots?
+      text: Yes. M22 photorejuvenation removes age spots and evens out skin tone, and it also works on visible blood vessels and helps with acne.
+    - title: Why Does M22 Have Built-In Cooling?
+      text: The built-in cooling system of the M22 platform reduces the feeling of heat, so photorejuvenation is comfortable.
+    - title: How Does M22 Light Rejuvenate the Skin?
+      text: Light pulses from the M22 platform stimulate collagen and elastin production. The effect develops gradually as the skin renews itself.
+    - title: Can M22 Photorejuvenation Be Done on the Hands?
+      text: Yes. The main areas for M22 photorejuvenation are the face, neck, decollete and hands, and the platform's filters allow the settings to be tailored individually, including for delicate areas.
     price_title: M22 Photorejuvenation Prices in Da Nang
     faq:
     - q: Is M22 photorejuvenation painful?
@@ -572,18 +548,14 @@ services:
       to your skin type and condition. By appointment only.'
     benefits_title: What Do Professional Facials Do for Your Skin?
     benefits:
-    - title: Solutions for Different Concerns
-      text: Individually tailored skincare programs effectively fight acne, a dull complexion, enlarged pores
-        and signs of photoaging.
-    - title: Safety and Comfort
-      text: All facial treatments at Neva Beauty use gentle, non-damaging techniques, so they usually do
-        not require a lengthy recovery period.
-    - title: Deep Action
-      text: In facial treatments, professional-grade products let active ingredients penetrate the deep
-        layers of the epidermis, triggering natural renewal processes.
-    - title: Versatility
-      text: Facial treatments suit any skin type and age, and some programs can give visible results after
-        the very first visit.
+    - title: Do Facials Help with Acne?
+      text: Yes. Facial programs are tailored individually and work on acne, a dull complexion, enlarged pores and signs of photoaging.
+    - title: Is There Any Recovery Time after a Facial?
+      text: 'Usually not: facial treatments use gentle, non-damaging techniques and do not require a lengthy recovery.'
+    - title: Why Are Facials Useful in the Tropics?
+      text: They deeply cleanse the skin, restore the skin barrier and bring back an even skin tone and radiance, neutralizing the effects of the tropical sun and humidity of Da Nang.
+    - title: When Will I See Results from a Facial?
+      text: Some programs can give visible results after the very first visit, and regular facials help keep the skin firm. Facial treatments suit any skin type and age.
     price_title: Facial Treatment Prices in Da Nang
     faq:
     - q: What do facial treatments at Neva Beauty include?
@@ -630,15 +602,14 @@ services:
       and it is gentle on the skin even under Da Nang's tropical sun.
     benefits_title: What Are the Benefits of Laser Hair Removal?
     benefits:
-    - title: For Women and Men
-      text: Laser hair removal is offered to both women and men, and the center's price list has separate
-        prices for each.
-    - title: Safety and Comfort
-      text: Laser hair removal protects the epidermis, with no damage to the skin even in the heat.
-    - title: Deep Action
-      text: By targeting the hair root, laser hair removal gives long-lasting smoothness.
-    - title: Versatility
-      text: Laser hair removal is suitable for any area of the body.
+    - title: Can Men Get Laser Hair Removal?
+      text: Yes. At Neva Beauty, laser hair removal is offered to both women and men, and the center's price list has separate prices for each.
+    - title: Is There a Recovery Period after Laser Hair Removal?
+      text: 'No. Laser hair removal requires no recovery period: the skin may turn slightly red after a session, and this usually goes away on its own.'
+    - title: How Does Laser Hair Removal Work?
+      text: The laser targets the hair root, which is how laser hair removal gives long-lasting smoothness. Hair grows in cycles, so the treatment is done as a course.
+    - title: Is Laser Hair Removal Suitable for the Face?
+      text: Yes. Laser hair removal is suitable for any area of the face and body, including the upper lip. On the face, sessions are usually repeated more often than on the body.
     price_title: Laser Hair Removal Prices in Da Nang
     faq:
     - q: Is laser hair removal painful?
@@ -716,17 +687,14 @@ services:
       is tailored individually. By appointment only.
     benefits_title: What Are the Benefits of Laser Tattoo Removal?
     benefits:
-    - title: Solutions for Any Aesthetic Concern
-      text: Laser tattoo removal effectively handles pigments of different colors and depths, restoring
-        an even color to the skin.
-    - title: Safety and Comfort
-      text: In tattoo removal, the laser precisely targets the ink particles without damaging the surrounding
-        tissue and keeps discomfort to a minimum.
-    - title: Deep Action
-      text: Laser tattoo removal breaks the pigment down into tiny particles that the body eliminates naturally.
-    - title: A Versatile Method
-      text: Laser tattoo removal suits any skin type and can be performed on the most sensitive areas of
-        the body.
+    - title: How Does a Laser Remove a Tattoo?
+      text: The laser precisely breaks the pigment down into tiny particles, and the body eliminates them naturally. This is how the laser handles pigments of different colors and depths.
+    - title: Does Laser Tattoo Removal Leave Scars?
+      text: 'Usually not: the laser precisely targets the ink particles without damaging the surrounding tissue.'
+    - title: Why Does Tattoo Removal Take Several Sessions?
+      text: The laser breaks up the pigment gradually, and the ink particles are cleared from the skin between treatments, so the tattoo fades from session to session.
+    - title: Can Tattoos Be Removed from Sensitive Areas?
+      text: Yes. Laser tattoo removal suits any skin type and can be performed even on the most sensitive areas of the body.
     price_title: Laser Tattoo Removal Prices in Da Nang
     faq:
     - q: Is laser tattoo removal painful?
@@ -798,18 +766,14 @@ services:
       only.
     benefits_title: What Are the Benefits of Laser Permanent Makeup Removal?
     benefits:
-    - title: Eliminates Any Flaws
-      text: In permanent makeup removal, the laser handles the most stubborn and unflattering pigment shades
-        that have developed over time.
-    - title: Safety and Comfort
-      text: Modern laser technology for permanent makeup removal acts solely on the pigment, without injuring
-        the surrounding tissue or the hair follicles.
-    - title: Deep Clearing
-      text: In permanent makeup removal, the laser beam penetrates the deep layers of the dermis and breaks
-        up the pigment, and its particles are gradually cleared through the lymphatic system.
-    - title: A Versatile Method
-      text: Permanent makeup removal suits all skin types and facial areas, regardless of how long ago
-        the cosmetic tattoo was applied.
+    - title: Can a Laser Remove Bad Permanent Makeup?
+      text: Yes. The laser handles even the most stubborn and unflattering pigment shades, including those that have appeared over time.
+    - title: Will Permanent Makeup Removal Harm the Eyebrows?
+      text: 'Usually not: the laser acts on the pigment without injuring the surrounding tissue or the hair follicles.'
+    - title: How Does a Laser Remove Permanent Makeup?
+      text: The laser breaks the cosmetic tattoo pigment down into tiny particles, and the body gradually eliminates them, so permanent makeup is removed over several sessions.
+    - title: Can Old Permanent Makeup Be Removed?
+      text: Yes. The laser removes permanent makeup on the eyebrows, eyelids and lips regardless of how long ago it was applied, and it suits any skin type.
     price_title: Permanent Makeup Removal Prices in Da Nang
     faq:
     - q: Is laser permanent makeup removal painful?
