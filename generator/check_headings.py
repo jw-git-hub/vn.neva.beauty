@@ -1,10 +1,12 @@
 """Проверка заголовков во всех собранных страницах. Падает (exit 1) при нарушении.
 
 Три правила. Первое — иерархия: ровно один h1, первый заголовок — h1, уровни идут
-без пропусков. Второе — уникальность h2 по сайту: один и тот же h2 на нескольких
-страницах не говорит ни клиенту, ни роботу, что именно под ним, и место в структуре
-страницы тратится впустую. Правило перенесено с th.neva.beauty
-(check_content.py, check_shared_headings). Третье — h1 страницы с хлебными крошками
+без пропусков. Второе — уникальность h2 и h3 в языке: один и тот же заголовок на
+нескольких страницах не говорит ни клиенту, ни роботу, что именно под ним, и место
+в структуре страницы тратится впустую; повтор на одной странице — тоже ошибка.
+Для h2 правило перенесено с th.neva.beauty (check_content.py, check_shared_headings),
+h3 добавлены после общих заголовков карточек преимуществ на услугах («Безопасность
+и комфорт» на семи страницах). Третье — h1 страницы с хлебными крошками
 начинается с её названия: поле h1 в content.yml удлиняет заголовок под запрос
 («… в Дананге»), но не подменяет услугу, которую гость видит в меню и крошках.
 
@@ -100,6 +102,15 @@ def main_h2(page):
     return [squeeze(h.get_text()) for h in parse(page).select("main h2")]
 
 
+def content_h3(soup):
+    """h3 внутри <main>, кроме заголовков карточек-ссылок. h3 внутри <a href> — название
+    страницы, куда ведёт карточка («Что выбирают вместе…» на услугах, разделы на главной):
+    оно стоит на каждой странице со ссылкой и, как подвал для h2, это навигация.
+    Остальные h3 — заголовки содержания: карточки преимуществ услуг и главной."""
+    return [squeeze(h.get_text()) for h in soup.select("main h3")
+            if not h.find_parent("a", href=True)]
+
+
 def page_lang(page):
     """Язык страницы из <html lang>. Без него дубли h2 нельзя отнести к языку — это ошибка страницы."""
     root = parse(page).html
@@ -109,20 +120,38 @@ def page_lang(page):
     return lang
 
 
-def shared_h2(pages_):
-    """Один и тот же h2 на нескольких страницах одного языка. Язык — <html lang> страницы:
-    перевод того же заголовка на другом языке дублем не считается."""
+def repeat_error(tag, lang, text, where):
+    """Строка ошибки повтора: каждая страница названа один раз, показаны первые три."""
+    distinct = list(dict.fromkeys(where))
+    if len(distinct) == 1:
+        return f"{distinct[0]}: {tag} «{text}» повторяется на одной странице [{lang}]"
+    shown = ", ".join(distinct[:3]) + ("…" if len(distinct) > 3 else "")
+    return f"один и тот же {tag} на {len(distinct)} страницах [{lang}] ({shown}): «{text}»"
+
+
+def repeated_headings(tag, found):
+    """Повторы заголовка tag («h2», «h3») в одном языке: на разных страницах или на одной.
+    found — [(страница, язык, [тексты заголовков])]. Язык — <html lang> страницы:
+    перевод того же заголовка на другом языке повтором не считается."""
     seen = defaultdict(list)
-    for page in pages_:
-        lang = page_lang(page)
-        for text in main_h2(page):
-            seen[(lang, text)].append(page_name(page))
-    errors = []
-    for (lang, text), where in sorted(seen.items()):
-        if len(where) > 1:
-            shown = ", ".join(where[:3]) + ("…" if len(where) > 3 else "")
-            errors.append(f"один и тот же h2 на {len(where)} страницах [{lang}] ({shown}): «{text}»")
-    return errors
+    for name, lang, texts in found:
+        for text in texts:
+            seen[(lang, text)].append(name)
+    return [repeat_error(tag, lang, text, where)
+            for (lang, text), where in sorted(seen.items()) if len(where) > 1]
+
+
+def shared_h2(pages_):
+    """Один и тот же h2 на нескольких страницах одного языка или дважды на одной."""
+    return repeated_headings("h2", [(page_name(page), page_lang(page), main_h2(page))
+                                    for page in pages_])
+
+
+def shared_h3(pages_):
+    """То же для h3 содержания (content_h3): общий заголовок карточки на нескольких
+    услугах не говорит, о какой услуге карточка."""
+    return repeated_headings("h3", [(page_name(page), page_lang(page), content_h3(parse(page)))
+                                    for page in pages_])
 
 
 def main():
@@ -131,10 +160,11 @@ def main():
     errors += [error for page in all_pages
                if (error := h1_name_error(page_name(page), parse(page)))]
     errors += shared_h2(all_pages)
+    errors += shared_h3(all_pages)
     print(f"страниц проверено: {len(all_pages)}")
     print("\n".join(errors) if errors else
           "HEADINGS OK — иерархия без пропусков, h1 начинается с названия страницы, "
-          "h2 не повторяются")
+          "h2 и h3 не повторяются")
     sys.exit(1 if errors else 0)
 
 
