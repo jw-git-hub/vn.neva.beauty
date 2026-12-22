@@ -139,5 +139,8 @@ site:
     # Так салон на Самуи называет себя латиницей на своём сайте (th.neva.beauty).
     - city: "Koh Samui"
       country: "Thailand"
+      # У сайта Самуи есть английская версия (с 22.12.2026): ведём на неё, пометка не нужна.
+      url: "https://th.neva.beauty/en/"
+      language: en
     - city: "Da Nang"
       country: "Vietnam"

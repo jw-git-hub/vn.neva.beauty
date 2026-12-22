@@ -252,7 +252,7 @@ class TranslatedEnglishPagesTest(unittest.TestCase):
     def test_page_text_is_translated(self):
         self.assertIn("<h1>EN LPG-массаж</h1>", self.pages["en/lpg-massazh/index.html"])
 
-    def test_samui_link_says_site_is_russian(self):
+    def test_samui_link_without_own_address_says_site_is_russian(self):
         html = self.pages["en/index.html"]
         self.assertIn('href="https://th.neva.beauty" hreflang="ru"', html)
         self.assertIn("сайт на русском", html)  # псевдоперевод берёт строки интерфейса русского
@@ -283,6 +283,8 @@ class SalonListsInBuiltPagesTest(unittest.TestCase):
     а ссылка на сайт салона на Самуи в них остаётся."""
     PAGES = {"ru": ("index.html", "lazernaya-epilyaciya/index.html"),
              "en": ("en/index.html", "en/laser-hair-removal/index.html")}
+    SAMUI_URLS = {"ru": "https://th.neva.beauty", "en": "https://th.neva.beauty/en/"}
+    SAMUI_LINKS = ("header .loc__menu a", "footer .site-footer__places a")
 
     @classmethod
     def setUpClass(cls):
@@ -291,22 +293,26 @@ class SalonListsInBuiltPagesTest(unittest.TestCase):
     def soups(self):
         for code, paths in self.PAGES.items():
             for path in paths:
-                yield path, BeautifulSoup(self.built[code][path], "html.parser")
+                yield code, path, BeautifulSoup(self.built[code][path], "html.parser")
 
     def test_both_salon_lists_are_hidden_from_snippets(self):
-        for path, soup in self.soups():
+        for _, path, soup in self.soups():
             with self.subTest(path=path):
                 for selector in ("header .loc__menu", "footer .site-footer__places"):
                     block = soup.select_one(selector)
                     self.assertIsNotNone(block, selector)
                     self.assertTrue(block.has_attr("data-nosnippet"), selector)
 
-    def test_other_salon_link_stays_in_both_lists(self):
-        for path, soup in self.soups():
-            with self.subTest(path=path):
-                for selector in ("header .loc__menu a", "footer .site-footer__places a"):
-                    hrefs = [link["href"] for link in soup.select(selector)]
-                    self.assertIn("https://th.neva.beauty", hrefs, selector)
+    def test_samui_link_leads_to_the_page_language_without_note(self):
+        """Обе версии сайта Самуи есть на языке страницы: ни hreflang, ни пометки."""
+        for code, path, soup in self.soups():
+            for selector in self.SAMUI_LINKS:
+                with self.subTest(path=path, selector=selector):
+                    links = [link for link in soup.select(selector)
+                             if "th.neva.beauty" in link["href"]]
+                    self.assertEqual([link["href"] for link in links], [self.SAMUI_URLS[code]])
+                    self.assertFalse(links[0].has_attr("hreflang"))
+                    self.assertNotIn("·", links[0].get_text())
 
 
 class PageHeadInBuiltPagesTest(unittest.TestCase):

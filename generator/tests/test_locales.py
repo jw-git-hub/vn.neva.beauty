@@ -370,18 +370,18 @@ class SiteProblemsTest(unittest.TestCase):
                 self.assertEqual(self.untranslatable(site), [
                     f"site {path}: поле не переводится — значение берётся из site.yml"])
 
-    def test_salon_site_link_is_not_allowed_until_the_second_language_site_exists(self):
-        site = {"locations": [{"city": "Koh Samui", "url": "https://th.neva.beauty/en/"}]}
-        self.assertEqual(self.untranslatable(site), [
-            "site locations[0].url: поле не переводится — значение берётся из site.yml"])
+    def test_salon_site_link_in_own_language_is_allowed(self):
+        site = {"locations": [{"city": "Koh Samui", "url": "https://th.neva.beauty/en/",
+                               "language": "en"}]}
+        self.assertEqual(self.untranslatable(site), [])
 
     def test_translatable_strings_are_allowed(self):
         site = {"tagline": "Salon", "locations": [{"city": "Samui"}, {"country": "Vietnam"}],
                 "business": {"description": "A beauty center"}}
         self.assertEqual(self.untranslatable(site), [])
 
-    def test_language_links_are_empty_today(self):
-        self.assertEqual(SITE_LANGUAGE_LINKS, ())
+    def test_language_links_are_the_salon_site_address_and_language(self):
+        self.assertEqual(SITE_LANGUAGE_LINKS, ("locations[].url", "locations[].language"))
 
     def test_real_english_file_has_nothing_untranslatable(self):
         self.assertEqual(site_problems(self.site, load_locale("en")), [])
