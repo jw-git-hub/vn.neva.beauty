@@ -251,7 +251,7 @@
    та же, что у бургера: пилюля в шапке и бургер никогда не стоят вместе. */
 @media(max-width:1199.98px){.site-header .lang-pill{display:none}}
 
-/* Строка «Русский · English» в мобильном меню и подвале. Текущий язык — текст, не ссылка. */
+/* Строка «Русский · English» в подвале. Текущий язык — текст, не ссылка. */
 .lang-line{display:flex;align-items:center;flex-wrap:wrap;margin:0;font-size:var(--fs-200);color:var(--muted)}
 .lang-line a{display:inline-flex;align-items:center;min-height:44px;padding-inline:.25rem;
   color:var(--muted);transition:color var(--t-fast) var(--ease)}
