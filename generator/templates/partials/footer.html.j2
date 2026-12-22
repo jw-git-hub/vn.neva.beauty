@@ -5,7 +5,7 @@
   <div class="container site-footer__inner">
     <div class="site-footer__col site-footer__brand">
       <span class="site-footer__logo brand-mark">{{ brand_mark(site.brand, site.brand_location) }}</span>
-      {{ loc_list(site) }}
+      {{ loc_list(site, page.id == 'home') }}
     </div>
     <nav class="site-footer__col" aria-label="{{ t('footer.services_title') }}">
       <h2 class="site-footer__title">{{ t('footer.services_title') }}</h2>
