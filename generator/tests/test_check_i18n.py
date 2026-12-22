@@ -147,7 +147,7 @@ class LinkErrorsTest(unittest.TestCase):
 
     def errors(self, body, locale=EN, base_path=""):
         soup = parse(f"<html><head></head><body>{body}</body></html>")
-        return check_i18n.link_errors(soup, PAGE_NAME, locale, RU, self.site_dir,
+        return check_i18n.link_errors(soup, PAGE_NAME, locale, [RU, EN], self.site_dir,
                                       BASE_URL, base_path)
 
     def test_links_inside_language_pass(self):
@@ -169,6 +169,12 @@ class LinkErrorsTest(unittest.TestCase):
 
     def test_hreflang_of_own_language_does_not_exempt(self):
         self.assertTrue(self.errors('<a href="/lpg-massazh/" hreflang="en">x</a>'))
+
+    def test_empty_or_unknown_hreflang_does_not_exempt(self):
+        for hreflang_value in ("", "de"):
+            with self.subTest(hreflang=hreflang_value):
+                body = f'<a href="/lpg-massazh/" hreflang="{hreflang_value}">x</a>'
+                self.assertTrue(self.errors(body))
 
     def test_missing_manifest_is_error(self):
         errors = self.errors('<link rel="manifest" href="/en/site.webmanifest">')

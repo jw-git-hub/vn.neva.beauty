@@ -182,16 +182,18 @@ def file_exists(site_dir, path):
     return (target / INDEX_FILE).is_file() if target.is_dir() else target.is_file()
 
 
-def is_language_switch(tag, locale):
-    """Ссылка с hreflang чужого языка (переключатель, Самуи) уходит из языка намеренно."""
-    return tag.name == "a" and tag.get("hreflang") not in (None, locale.html_lang)
+def is_language_switch(tag, locale, locales):
+    """Ссылка с hreflang другого языка сборки (переключатель) уходит из языка намеренно;
+    пустой, чужой для сборки и свой hreflang — не переход."""
+    return tag.name == "a" \
+        and primary_language(tag.get("hreflang")) in foreign_languages(locale, locales)
 
 
-def link_problem(tag, path, locale, site_dir):
+def link_problem(tag, path, locale, locales, site_dir):
     if not file_exists(site_dir, path):
         return f"нет файла {path}"
     prefix = locale.url_prefix + "/"
-    if tag.name == "a" and is_page_path(path) and not is_language_switch(tag, locale) \
+    if tag.name == "a" and is_page_path(path) and not is_language_switch(tag, locale, locales) \
             and not (path + "/").startswith(prefix):
         return f"ссылка {path} ведёт за пределы {prefix}"
     return None
@@ -210,17 +212,17 @@ def base_path_problem(address, base_path):
     return f"ссылка без префикса {base_path}"
 
 
-def link_errors(soup, page_name, locale, main_locale, site_dir, base_url, base_path=""):
+def link_errors(soup, page_name, locale, locales, site_dir, base_url, base_path=""):
     """Ссылки, подключения и картинки страницы. Любой язык: корневая ссылка начинается
     с base_path. Неосновной язык: файл существует, страница лежит под префиксом языка;
     основной язык этой частью не охватывается."""
-    is_main = locale.code == main_locale.code
+    is_main = locale.code == locales[0].code
     errors = []
     for tag in soup.select(ADDRESSED_SELECTOR):
         address = next(tag[name] for name in ADDRESS_ATTRIBUTES if tag.has_attr(name))
         problem = base_path_problem(address, base_path)
         path = None if is_main or problem else site_path(address, base_url, base_path)
-        problem = problem or (link_problem(tag, path, locale, site_dir) if path is not None else None)
+        problem = problem or (link_problem(tag, path, locale, locales, site_dir) if path is not None else None)
         if problem:
             errors.append(f"{page_name}: <{tag.name}> {address!r}: {problem}")
     return errors
@@ -299,10 +301,10 @@ def indexable_urls_of(soup):
 def page_errors(soup, name, page_id, locale, setup):
     """Проверки одной страницы, не требующие сравнения с другими языками."""
     errors = hreflang_errors(soup, page_id, locale, setup.routes, is_noindex(soup))
-    main_locale = setup.routes.locales[0]
-    errors += link_errors(soup, name, locale, main_locale, SITE, setup.base_url, setup.base_path)
-    if locale.code != main_locale.code:
-        errors += cyrillic_errors(soup, name, foreign_languages(locale, setup.routes.locales))
+    locales = setup.routes.locales
+    errors += link_errors(soup, name, locale, locales, SITE, setup.base_url, setup.base_path)
+    if locale.code != locales[0].code:
+        errors += cyrillic_errors(soup, name, foreign_languages(locale, locales))
     return errors
 
 

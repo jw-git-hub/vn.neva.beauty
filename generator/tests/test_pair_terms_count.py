@@ -46,6 +46,22 @@ class TwoTermsOneWordTest(unittest.TestCase):
         self.assertEqual(counted("Все они безоперационные. Коррекция фигуры.", "non-surgical"),
                          ["Коррекция фигуры", "безоперационный"])
 
+class RuMatchCaseTest(unittest.TestCase):
+    """ru_match не переводится в нижний регистр: \\S не должен стать \\s."""
+
+    def found(self, russian_text, ru_match):
+        entry = {"ru": "Ёмкость", "required": "capacity", "ru_match": ru_match}
+        terms = (pair_terms._term_of(entry),)
+        return [term.ru for term, _ in pair_terms.required_terms(russian_text, terms)]
+
+    def test_non_space_class_keeps_its_meaning(self):
+        self.assertEqual(self.found("Консультация специалиста", r"консультац\S*\s+специалист"),
+                         ["Ёмкость"])
+
+    def test_capital_yo_recognises_text_with_ye(self):
+        self.assertEqual(self.found("Емкость", "Ёмкост"), ["Ёмкость"])
+
+
 class SameOccurrenceTest(unittest.TestCase):
     def test_term_inside_longer_term_counts_once(self):
         self.assertEqual(counted("Не требует длительного восстановления.", "recovery"),

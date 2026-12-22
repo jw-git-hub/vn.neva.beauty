@@ -5,7 +5,8 @@
 «лифтинг и омоложение» в одной строке требуют «non-surgical» дважды. Русский термин
 узнаётся по основам слов: падежи и числа («LPG-массажа», «противопоказаниях») меняют
 окончание, но не начало. Где основа ошибается, у термина есть поле ru_match —
-регулярное выражение для русского текста.
+регулярное выражение для русского текста. Оно не переводится в нижний регистр: регистр —
+флаг IGNORECASE, «ё» сворачивается в «е», поэтому \\S, \\W, \\D сохраняют смысл.
 """
 import functools
 import html
@@ -48,9 +49,12 @@ class MissingWord:
         return len(self.found) - self.present
 
 
+YO_FOLD = str.maketrans("ёЁ", "еЕ")
+
+
 def fold(text):
     """Нижний регистр, ё = е: сравнение слов не зависит от регистра и «ё»."""
-    return text.lower().replace("ё", "е")
+    return text.lower().translate(YO_FOLD)
 
 
 def plain_text(text):
@@ -73,7 +77,7 @@ def stem_pattern(term_ru):
 
 def _russian_pattern(entry):
     if entry.get("ru_match"):
-        return re.compile(fold(entry["ru_match"]), re.IGNORECASE)
+        return re.compile(entry["ru_match"].translate(YO_FOLD), re.IGNORECASE)
     return stem_pattern(entry["ru"])
 
 
