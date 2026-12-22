@@ -12,11 +12,14 @@
 
 {# Строка «Русский · English»: текущий язык выделен и ссылкой не является. #}
 {% macro lang_line(page, cls) -%}
+{%- set links = language_links(page) -%}
+{%- if links -%}
 <p class="lang-line {{ cls }}">
-{%- for link in language_links(page) %}
+{%- for link in links %}
   {%- if not loop.first %}<span class="lang-line__sep" aria-hidden="true"> · </span>{% endif %}
   {%- if link.is_current %}<span class="lang-line__current" lang="{{ link.html_lang }}" aria-current="true">{{ link.name }}</span>
   {%- else %}<a href="{{ link.href }}" hreflang="{{ link.html_lang }}" lang="{{ link.html_lang }}" data-lang="{{ link.code }}">{{ link.name }}</a>{% endif %}
 {%- endfor -%}
 </p>
+{%- endif -%}
 {%- endmacro %}

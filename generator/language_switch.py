@@ -1,7 +1,11 @@
 """Ссылки на ту же страницу на каждом языке сайта: пилюля в шапке, строка в меню
 и подвале. Подписи берутся из языка цели: «EN — English version» по-английски,
-«RU — русская версия» по-русски — так гость узнаёт свой язык, не зная чужого."""
+«RU — русская версия» по-русски — так гость узнаёт свой язык, не зная чужого.
+Сайт с одним языком переключателя не показывает: ссылок нет."""
 from dataclasses import dataclass
+
+# Переключатель нужен, когда есть из чего выбирать: два языка и больше.
+MIN_SWITCH_LANGUAGES = 2
 
 
 @dataclass(frozen=True)
@@ -15,7 +19,13 @@ class LanguageLink:
     is_current: bool
 
 
+def is_multilingual(language_count):
+    return language_count >= MIN_SWITCH_LANGUAGES
+
+
 def language_links(routes, current, page_id):
+    if not is_multilingual(len(routes.locales)):
+        return []
     return [LanguageLink(code=locale.code, html_lang=locale.html_lang,
                          short=locale.t("language.short"), name=locale.t("language.name"),
                          label=locale.t("language.switch_label"),
