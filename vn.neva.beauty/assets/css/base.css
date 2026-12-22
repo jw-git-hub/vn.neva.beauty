@@ -17,6 +17,8 @@ body{font-family:var(--font-body);font-size:var(--fs-400);line-height:var(--lh-b
   color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
 h1,h2,h3,h4{font-family:var(--font-head);line-height:var(--lh-tight);font-weight:600;
   overflow-wrap:break-word;text-wrap:balance}
+/* Диапазон «3–5» (типограф): без обёртки строка могла оборваться сразу после тире. */
+.nw{white-space:nowrap}
 /* Абзац не заканчивается одним коротким словом на последней строке. Неразрывные
    пробелы в самом тексте ставит сборка (typography.py). */
 p{text-wrap:pretty}

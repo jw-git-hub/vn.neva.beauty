@@ -170,5 +170,48 @@ class UntouchedPlacesTest(unittest.TestCase):
         self.assertEqual(self.apply(once), once)
 
 
+def nowrap(text):
+    return f'<span class="nw">{text}</span>'
+
+
+class NumberRangeTest(unittest.TestCase):
+    def apply(self, html, language="ru"):
+        return typography.bind_short_words(html, language)
+
+    def test_russian_range_is_wrapped_so_it_cannot_break(self):
+        self.assertEqual(bound("курс 3–5 процедур", "ru"),
+                         f"курс {nowrap('3–5')}{NBSP}процедур")
+
+    def test_english_range_is_wrapped_so_it_cannot_break(self):
+        self.assertEqual(bound("a course is 3–5 treatments", "en"),
+                         f"a{NBSP}course is{NBSP}{nowrap('3–5')}{NBSP}treatments")
+
+    def test_clock_times_decimals_and_currency_are_wrapped_whole(self):
+        for text in ("10:00–18:00", "1,5–2", "$50–$100"):
+            for language in ("ru", "en"):
+                with self.subTest(text=text, language=language):
+                    self.assertEqual(bound(text, language), nowrap(text))
+
+    def test_non_ranges_are_not_wrapped(self):
+        for text in ("3 – 5", "3—5", "SPF30–50"):
+            for language in ("ru", "en"):
+                with self.subTest(text=text, language=language):
+                    self.assertNotIn("<span", bound(text, language))
+
+    def test_range_in_attribute_title_script_and_style_is_untouched(self):
+        source = ('<html><head><title>3–5</title></head><body><a title="3–5">x</a>'
+                  "<title>3–5</title><script>3–5</script><style>3–5</style></body></html>")
+        for language in ("ru", "en"):
+            with self.subTest(language=language):
+                self.assertEqual(self.apply(source, language), source)
+
+    def test_second_pass_does_not_wrap_again(self):
+        for text, language in (("курс 3–5 процедур", "ru"),
+                               ("a course is 3–5 treatments", "en")):
+            with self.subTest(language=language):
+                once = self.apply(body(text), language)
+                self.assertEqual(self.apply(once, language), once)
+
+
 if __name__ == "__main__":
     unittest.main()
