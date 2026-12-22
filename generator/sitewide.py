@@ -118,10 +118,30 @@ def _llms_contact_lines(site, locale, routes):
             f"- {t('footer.maps')}: {site['business']['maps_url']}", ""]
 
 
+def llms_heading(site, locale):
+    """Строка-заголовок блока языка: по ней блок находят в файле. brand язык не переводит,
+    поэтому заголовок по site.yml верен и для сборки, и для проверок."""
+    return locale.t("llms.heading", brand=site["brand"])
+
+
+def language_blocks(text, site, locales):
+    """Блоки языков llms.txt: {код языка: текст блока}. Блок идёт от строки-заголовка своего
+    языка (строка равна заголовку целиком: русский — начало английского) до следующего
+    найденного заголовка или конца файла; язык без заголовка в словарь не попадает."""
+    headings = {llms_heading(site, locale): locale.code for locale in locales}
+    starts, offset = [], 0
+    for line in text.splitlines(keepends=True):
+        if line.rstrip("\r\n") in headings:
+            starts.append((offset, headings[line.rstrip("\r\n")]))
+        offset += len(line)
+    ends = [start for start, _ in starts[1:]] + [len(text)]
+    return {code: text[start:end] for (start, code), end in zip(starts, ends)}
+
+
 def build_llms(site, content, prices, locale, routes):
     """llms.txt — краткая карта сайта для ИИ-ассистентов (llmstxt.org)."""
     t = locale.t
-    lines = [t("llms.heading", brand=site["brand"]), "", t("llms.summary"), "", t("llms.about_title")]
+    lines = [llms_heading(site, locale), "", t("llms.summary"), "", t("llms.about_title")]
     lines += _llms_about_lines(site, t)
     lines += ["", t("llms.categories_title")]
     lines += [f"- [{cat['title']}]({routes.url(locale, cat['page_id'])})"

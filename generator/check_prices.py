@@ -1,6 +1,7 @@
 """Парити-тест цен: сверяет data/prices.json (источник истины) с ценами в
 сгенерированном HTML (прайс-лист, карточки «Популярное», сравнительные таблицы,
-карточки «Услуги и цены» страницы записи)
+карточки «Услуги и цены» страницы записи),
+в llms.txt (по блокам языков: цены услуг словами своего языка, все суммы — из прайса)
 и в JSON-LD (OfferCatalog + AggregateOffer). Падает (exit 1)
 при любом расхождении — защищает требование 100% точности цен.
 Сверяются не только цифры, но и раздел прайса, описание позиции и валюта:
@@ -25,6 +26,8 @@ import locales
 import pricing
 import translation
 from routes import BOOKING
+# Разбор llms.txt на блоки языков — от модуля, который файл склеивает.
+from sitewide import language_blocks
 
 ROOT = Path(__file__).resolve().parent
 NEW = ROOT.parent / "vn.neva.beauty"
@@ -37,8 +40,17 @@ PRICE_RE = re.compile(r"^\+?\d[\d ]*đ$")
 RANGE_RE = re.compile(r"^(\d+(?: \d+)*) – (\d+(?: \d+)*) đ$")  # вилка: «1 600 000 – 2 080 000 đ»
 LOCALE_CODES = SITE.get("locales")
 HOME_FILE = "index.html"
+LLMS_FILE = "llms.txt"
 POPULAR_MISMATCH = "POPULAR MISMATCH «{key}»: ожидалось {expected!r}, на главной {rendered!r}"
 BOOKING_MISMATCH = "BOOKING MISMATCH {key}: ожидалось {expected!r}, на странице записи {rendered!r}"
+LLMS_MISMATCH = "LLMS MISMATCH {key}: ожидалось {expected!r}, в llms.txt {rendered!r}"
+LLMS_NO_BLOCK = "LLMS MISMATCH [{code}]: нет блока языка"
+LLMS_AMOUNT = "LLMS MISMATCH [{code}]: суммы «{amount}» нет в прайсе или она записана не так"
+# Строка услуги в llms.txt: «- [название](адрес): описание Цена: …»
+LLMS_SERVICE_RE = re.compile(r"^- \[.*?\]\(([^)]*)\): (.*)$", re.M)
+# Любая сумма в донгах и запись, которой сайт пишет цены: разряды через пробел.
+AMOUNT_RE = re.compile(r"\d+(?:[ \u00a0.,]\d+)*(?=[ \u00a0]*(?:đ|VND\b))")
+GROUPED_NUMBER_RE = re.compile(r"\d{1,3}(?: \d{3})*")
 COMPARE_MISMATCH = "COMPARE MISMATCH {key}: prices.json={expected} на странице={rendered}"
 SECTIONS_MISMATCH = "SECTIONS MISMATCH {key}: prices.json={expected} JSON-LD={rendered}"
 COUNT_MISMATCH = "COUNT MISMATCH {key}: prices.json={expected} rendered={rendered}"
@@ -65,6 +77,7 @@ class LocaleView:
         self.prefix = data["url_prefix"].strip("/")
         self.slugs = data.get("slugs") or {}
         self.from_template = data["ui"]["price"]["from"]
+        self.llms_price = data["ui"]["llms"]["price"]
         self.default_section = data["ui"]["service"]["price_section_default"]
 
     def page_file(self, slug=None):
@@ -412,6 +425,63 @@ def rendered_booking(view):
             for card in soup.select(".popular-card")}
 
 
+# ---------- цены в llms.txt ----------
+
+def llms_block(view, text):
+    """Блок языка в llms.txt или None."""
+    site_locales = [locales.load_locale(code) for code in LOCALE_CODES]
+    return language_blocks(text, SITE, site_locales).get(view.code)
+
+
+def expected_llms(view):
+    """Эталон строк услуг блока: {адрес: цена одной строкой на языке блока}."""
+    prefix = f"/{view.prefix}" if view.prefix else ""
+    return {f"{SITE['base_url']}{prefix}/{view.slugs.get(slug, slug)}/":
+            price_hint(PRICES.get(slug, []), view) for slug in view.content["services"]}
+
+
+def rendered_llms(view, block):
+    """Факт — цена в конце строки каждой услуги блока; нет приписки о цене — None."""
+    before, after = view.llms_price.split("{price}")
+    price_re = re.compile(re.escape(before) + "(.*)" + re.escape(after) + "$")
+    return {url: (found.group(1) if (found := price_re.search(line)) else None)
+            for url, line in LLMS_SERVICE_RE.findall(block)}
+
+
+def catalogue_numbers():
+    """Все суммы прайсов — единственные числа, которые можно называть ценой."""
+    return {bound for sections in PRICES.values() for sec in sections for it in sec["items"]
+            for bound in (price_bounds(it["price"]) or ())}
+
+
+def wrong_amounts(block):
+    """Суммы блока, которых нет в прайсе или которые записаны не с пробелами в разрядах."""
+    allowed = catalogue_numbers()
+    return [amount for amount in AMOUNT_RE.findall(block)
+            if not (GROUPED_NUMBER_RE.fullmatch(amount) and digits(amount) in allowed)]
+
+
+def llms_problems(view, text):
+    """Расхождения блока языка view в llms.txt с прайсом — строками отчёта."""
+    block = llms_block(view, text)
+    if block is None:
+        return [LLMS_NO_BLOCK.format(code=view.code)]
+    expected, rendered = expected_llms(view), rendered_llms(view, block)
+    problems = [LLMS_MISMATCH.format(key=url, expected=expected.get(url), rendered=rendered.get(url))
+                for url in sorted(set(expected) | set(rendered))
+                if expected.get(url) != rendered.get(url)]
+    return problems + [LLMS_AMOUNT.format(code=view.code, amount=amount)
+                       for amount in wrong_amounts(block)]
+
+
+def report_llms(view):
+    """Печатает расхождения llms.txt. True, если их нет."""
+    problems = llms_problems(view, (NEW / LLMS_FILE).read_text(encoding="utf-8"))
+    for problem in problems:
+        print(problem)
+    return not problems
+
+
 # ---------- цены в сравнительных таблицах ----------
 
 def expected_compare(view):
@@ -556,6 +626,7 @@ def run(view):
     ok &= report_mismatches(facts.sections, SECTIONS_MISMATCH)
     ok &= report_mismatches(facts.counts, COUNT_MISMATCH)
     ok &= report_mismatches(facts.aggregates, AGGREGATE_MISMATCH)
+    ok &= report_llms(view)
     print(summary_line(view, facts))
     return ok
 

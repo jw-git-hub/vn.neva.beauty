@@ -15,6 +15,8 @@
     js, css, svg), а не только в страницах;
   - при непустом base_path каждая корневая ссылка начинается с него (иначе на превью по
     подпути она ведёт мимо сайта);
+  - llms.txt разбирается на блоки языков (sitewide.language_blocks): блок каждого неосновного
+    языка есть и без кириллицы;
   - sitemap содержит canonical каждой собранной страницы без noindex, без повторов и
     без лишнего; ожидаемый список берётся из самих страниц, а не из функции сборки sitemap;
   - у каждой страницы языка есть собранный файл, а под префиксом языка нет страниц,
@@ -32,10 +34,13 @@ from bs4 import BeautifulSoup
 import build
 import check_contacts
 import taxonomy
+from language_switch import is_multilingual
 from routes import INDEX_FILE, Routes
+from sitewide import language_blocks
 
 SITE = check_contacts.SITE
 SITEMAP_FILE = "sitemap.xml"
+LLMS_FILE = "llms.txt"
 X_DEFAULT = "x-default"
 NOINDEX_TOKEN = "noindex"
 HTML_EXTENSION = ".html"
@@ -279,6 +284,21 @@ def language_file_errors(site_dir, locales):
     return errors
 
 
+def llms_errors(text, site, locales):
+    """llms.txt: блок каждого неосновного языка есть и без кириллицы. Файл не страница,
+    а блоки его языков — свои тексты, поэтому читается блок, а не весь файл."""
+    if not is_multilingual(len(locales)):
+        return []
+    blocks = language_blocks(text, site, locales)
+    errors = []
+    for locale in locales[1:]:
+        if locale.code in blocks:
+            errors += fragment_errors(blocks[locale.code], f"{LLMS_FILE} [{locale.code}]")
+        else:
+            errors.append(f"{LLMS_FILE}: нет блока языка {locale.code}")
+    return errors
+
+
 def sitemap_errors(sitemap_text, expected_urls):
     """<loc> sitemap равны ожидаемым адресам без повторов."""
     found = Counter(SITEMAP_LOC_RE.findall(sitemap_text))
@@ -354,6 +374,8 @@ def main():
     main_code = setup.routes.locales[0].code
     for page_id, by_locale in report.signatures.items():
         errors += signature_errors(page_id, by_locale, main_code)
+    errors += llms_errors((SITE / LLMS_FILE).read_text(encoding="utf-8"), site,
+                          setup.routes.locales)
     errors += sitemap_errors((SITE / SITEMAP_FILE).read_text(encoding="utf-8"),
                              report.indexable_urls)
     print(f"страниц проверено: {report.checked}")

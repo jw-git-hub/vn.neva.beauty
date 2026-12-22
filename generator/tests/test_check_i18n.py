@@ -461,14 +461,16 @@ class MainTest(unittest.TestCase):
         self.site_dir = Path(self._dir.name) / "site"
         self.site_dir.mkdir()
 
-    def run_main(self, report, sitemap_text):
+    def run_main(self, report, sitemap_text, llms_findings=()):
         (self.site_dir / check_i18n.SITEMAP_FILE).write_text(sitemap_text, encoding="utf-8")
+        (self.site_dir / check_i18n.LLMS_FILE).write_text("", encoding="utf-8")
         output = io.StringIO()
         with mock.patch.object(check_i18n, "SITE", self.site_dir), \
                 mock.patch.object(check_i18n.build, "load", return_value=({}, {}, {})), \
                 mock.patch.object(check_i18n, "make_setup",
                                   return_value=check_i18n.Setup(ROUTES, BASE_URL, "")), \
                 mock.patch.object(check_i18n, "check_pages", return_value=report), \
+                mock.patch.object(check_i18n, "llms_errors", return_value=list(llms_findings)), \
                 contextlib.redirect_stdout(output):
             try:
                 check_i18n.main()
@@ -487,6 +489,13 @@ class MainTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("страниц проверено: 2", output)
         self.assertIn("I18N OK", output)
+
+    def test_llms_findings_fail_the_run(self):
+        report = check_i18n.PageReport([], self.signatures(), 2, [RU_URL, EN_URL])
+        code, output = self.run_main(report, sitemap(RU_URL, EN_URL),
+                                     ["llms.txt: нет блока языка en"])
+        self.assertEqual(code, 1)
+        self.assertIn("llms.txt: нет блока языка en", output)
 
     def test_page_errors_signature_and_sitemap_errors_all_fail_the_run(self):
         report = check_i18n.PageReport(["нет пары: en/x/index.html"], self.signatures((1, 3)),
