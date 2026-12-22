@@ -54,6 +54,8 @@
     .card__services{margin-top:calc(38 * var(--px));
       font-family:var(--font-body);font-weight:400;font-size:calc(23 * var(--px));
       line-height:1.55;color:var(--muted)}
+    /* английское направление не рвётся посреди названия («Face Lift &» / «Rejuvenation») */
+    .card__services:lang(en) .card__service{white-space:nowrap}
   </style>
 </head>
 <body>
@@ -62,7 +64,7 @@
     <div class="card__text">
       <div class="card__name">{{ brand }}</div>
       <div class="card__loc">{{ loc }}</div>
-      <div class="card__services">{{ services | join(' · ') }}</div>
+      <div class="card__services">{% for service in services %}{% if not loop.first %} · {% endif %}<span class="card__service">{{ service }}</span>{% endfor %}</div>
     </div>
   </div>
 </body>
