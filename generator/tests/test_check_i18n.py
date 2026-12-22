@@ -225,7 +225,7 @@ class LinkErrorsTest(unittest.TestCase):
 
 def cyrillic(body, head=""):
     soup = parse(f'<html lang="en"><head>{head}</head><body>{body}</body></html>')
-    return check_i18n.cyrillic_errors(soup, PAGE_NAME)
+    return check_i18n.cyrillic_errors(soup, PAGE_NAME, {"ru"})
 
 
 class CyrillicErrorsTest(unittest.TestCase):
@@ -288,9 +288,18 @@ class CyrillicErrorsTest(unittest.TestCase):
     def test_other_language_with_region_is_skipped(self):
         self.assertEqual(cyrillic('<p lang="RU-ru">Привет</p>'), [])
 
+    def test_empty_or_unknown_lang_stays_checked(self):
+        for lang in ("", "None", "EN-gb", "xx"):
+            with self.subTest(lang=lang):
+                self.assertTrue(cyrillic(f'<p lang="{lang}">Привет</p>'))
+
+    def test_russian_switch_with_an_empty_lang_is_error(self):
+        body = '<a href="/" hreflang="" lang="" aria-label="RU — русская версия">RU</a>'
+        self.assertTrue(cyrillic(body))
+
     def test_source_soup_is_not_modified(self):
         soup = parse('<html lang="en"><body><a lang="ru">Русский</a></body></html>')
-        check_i18n.cyrillic_errors(soup, PAGE_NAME)
+        check_i18n.cyrillic_errors(soup, PAGE_NAME, {"ru"})
         self.assertIsNotNone(soup.find("a", lang="ru"))
 
 
