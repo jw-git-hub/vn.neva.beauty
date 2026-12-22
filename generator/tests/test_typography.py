@@ -82,6 +82,10 @@ class RussianRulesTest(unittest.TestCase):
         self.assertEqual(bound("Morpheus 8 и фотоомоложение", "ru"),
                          f"Morpheus 8{NBSP}и{NBSP}фотоомоложение")
 
+    def test_number_ending_a_word_still_holds_unit_and_short_word(self):
+        self.assertEqual(bound("M22 сеансов, M22 и Morpheus 8 в салоне", "ru"),
+                         f"M22{NBSP}сеансов, M22{NBSP}и{NBSP}Morpheus 8{NBSP}в{NBSP}салоне")
+
     def test_range_with_short_words_is_bound_into_one_chain(self):
         self.assertEqual(bound("с 10 до 20", "ru"), f"с{NBSP}10{NBSP}до{NBSP}20")
 
@@ -112,8 +116,32 @@ class EnglishRulesTest(unittest.TestCase):
         self.assertEqual(bound("60 minutes, 10 sessions, 5 cm", "en"),
                          f"60{NBSP}minutes, 10{NBSP}sessions, 5{NBSP}cm")
 
-    def test_number_does_not_end_a_line_before_short_word(self):
-        self.assertEqual(bound("Morpheus 8 and facials", "en"), f"Morpheus 8{NBSP}and{NBSP}facials")
+    def test_standalone_number_does_not_hold_a_short_word(self):
+        """«฿15,000 on Morpheus8.» одним куском не помещается на 250 px."""
+        self.assertEqual(bound("Morpheus 8 and facials", "en"), f"Morpheus 8 and{NBSP}facials")
+        self.assertEqual(bound("฿15,000 on Morpheus8.", "en"), f"฿15,000 on{NBSP}Morpheus8.")
+        self.assertEqual(bound("1,500,000 VND on the", "en"), f"1,500,000{NBSP}VND on{NBSP}the")
+
+    def test_number_ending_a_word_does_not_hold_the_next_word(self):
+        self.assertEqual(bound("with the Morpheus8 and Scarlet", "en"),
+                         f"with{NBSP}the{NBSP}Morpheus8 and{NBSP}Scarlet")
+        self.assertEqual(bound("M22 treatments are", "en"), "M22 treatments are")
+
+    def test_range_with_to_is_bound_whole(self):
+        self.assertEqual(bound("8 to 10 sessions", "en"), f"8{NBSP}to{NBSP}10{NBSP}sessions")
+
+    def test_to_holds_only_a_standalone_number_before_a_number(self):
+        self.assertEqual(bound("Morpheus8 to 5 areas", "en"), f"Morpheus8 to{NBSP}5 areas")
+        self.assertEqual(bound("up to 5 to the face", "en"),
+                         f"up{NBSP}to{NBSP}5 to{NBSP}the{NBSP}face")
+
+    def test_standalone_number_stays_with_unit_but_not_with_percent_sign_word(self):
+        self.assertEqual(bound("5 sessions", "en"), f"5{NBSP}sessions")
+        self.assertEqual(bound("20% off", "en"), "20% off")
+
+    def test_second_pass_changes_nothing_in_english(self):
+        once = bound("with the Morpheus8, 8 to 10 sessions for ฿15,000 on Morpheus8.", "en")
+        self.assertEqual(bound(once, "en"), once)
 
     def test_pronoun_i_stays_with_next_word(self):
         self.assertEqual(bound("sessions do I need?", "en"), f"sessions do I{NBSP}need?")
