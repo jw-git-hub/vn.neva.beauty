@@ -8,9 +8,10 @@
    с той, что сейчас отдаёт живой сайт. Что изменилось, видно только сейчас: после выкладки
    на сайте уже новые страницы. Отпечатки ассетов (`?v=…`) при сравнении вырезаются: правка
    CSS меняет ссылку на бандл во всех страницах, но не их текст; то же сравнение даёт дату
-   lastmod в sitemap (page_changes.py). Новая страница (на сайте её нет) и страница, которую
-   сайт не отдал, считаются изменёнными: лучше лишний адрес, чем пропущенный. Результат —
-   JSON-список адресов одной строкой в stdout.
+   lastmod в sitemap (page_changes.py). Новая страница (на сайте её нет: 404 или 410) и
+   страница, которую сайт не отдал и после повторов, считаются изменёнными: лучше лишний
+   адрес, чем пропущенный. О второй в stderr идёт предупреждение. Результат — JSON-список
+   адресов одной строкой в stdout.
 3. После выкладки отдельная задача деплоя запускает режим `send`: он одним запросом
    отправляет присланный список адресов сервису.
 
@@ -32,6 +33,7 @@ import http.client
 import json
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -52,6 +54,12 @@ JSON_CONTENT_TYPE = "application/json; charset=utf-8"
 USER_AGENT = "vn.neva.beauty deploy (IndexNow)"
 REQUEST_TIMEOUT_SECONDS = 30
 FETCH_TIMEOUT_SECONDS = 15
+FETCH_ATTEMPTS = 3
+RETRY_PAUSE_SECONDS = 5
+MISSING_PAGE_STATUSES = (404, 410)
+# Обрыв соединения urllib в URLError не оборачивает: RemoteDisconnected и
+# IncompleteRead — HTTPException, ConnectionResetError и таймаут — OSError.
+FETCH_FAILURES = (OSError, http.client.HTTPException, UnicodeDecodeError)
 ACCEPTED_STATUSES = (200, 202)  # 202 — ключ принят, проверка файла у сервиса идёт отдельно
 WORKFLOW_WARNING = "::warning::IndexNow: "
 NOTHING_TO_SEND = "IndexNow: адресов нет — отправлять нечего"
@@ -127,22 +135,56 @@ def built_page_path(site_dir, url):
     return site_dir / urllib.parse.urlsplit(url).path.lstrip("/") / PAGE_FILE
 
 
-def read_live(url):
-    """Страница с живого сайта; None, если её нет (новая) или сайт не ответил.
-    Сбой пишется в stderr: stdout режима changed — канал данных."""
+class PageMissing(Exception):
+    """Сайт ответил, что такой страницы нет: она новая."""
+
+
+class SiteUnreachable(Exception):
+    """Сайт не дал страницу: ошибка сервера, обрыв, таймаут. Новая она или нет — неизвестно."""
+
+
+def fetch_live_once(url):
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
         with urllib.request.urlopen(request, timeout=FETCH_TIMEOUT_SECONDS) as response:
             return response.read().decode("utf-8")
-    except (OSError, http.client.HTTPException, UnicodeDecodeError) as error:
-        print(f"{url}: {error}", file=sys.stderr)
-        return None
+    except urllib.error.HTTPError as error:
+        if error.code in MISSING_PAGE_STATUSES:
+            raise PageMissing(url) from error
+        raise SiteUnreachable(f"HTTP {error.code}") from error
+    except FETCH_FAILURES as error:
+        raise SiteUnreachable(f"{type(error).__name__}: {error}") from error
+
+
+def read_live(url):
+    """Страница с живого сайта как есть. PageMissing — страницы нет, SiteUnreachable — сайт
+    не ответил и после повторов: сбой на минуту не должен выдать неизменённую страницу
+    за новую."""
+    for attempt in range(1, FETCH_ATTEMPTS + 1):
+        try:
+            return fetch_live_once(url)
+        except SiteUnreachable:
+            if attempt == FETCH_ATTEMPTS:
+                raise
+            time.sleep(RETRY_PAUSE_SECONDS)
+
+
+def is_page_to_send(url, built_html, read_live):
+    """Лишний адрес дешевле пропущенного: нет страницы или нет ответа — отправить.
+    Предупреждение — в stderr: stdout режима changed — канал данных."""
+    try:
+        return page_changes.is_changed(built_html, read_live(url))
+    except PageMissing:
+        return True
+    except SiteUnreachable as error:
+        warn(f"{url}: {error}", file=sys.stderr)
+        return True
 
 
 def changed_urls(urls, read_built, read_live):
-    """Адреса изменившихся страниц в порядке `urls`. Живая страница не получена (None) —
-    изменилась; сравнение без отпечатков ассетов (page_changes)."""
-    return [url for url in urls if page_changes.is_changed(read_built(url), read_live(url))]
+    """Адреса изменившихся страниц в порядке `urls`; сравнение без отпечатков ассетов
+    (page_changes)."""
+    return [url for url in urls if is_page_to_send(url, read_built(url), read_live)]
 
 
 def changed_pages_json(site_dir, notify_all, fetch=None):

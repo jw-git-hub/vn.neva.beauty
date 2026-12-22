@@ -35,14 +35,18 @@ def refuse_network(*_args, **_kwargs):
 
 
 def setUpModule():
-    """Любой настоящий запрос из тестов этого файла падает: подмена одного mock не откроет сеть."""
-    global _network_guard
+    """Любой настоящий запрос из тестов этого файла падает: подмена одного mock не откроет сеть.
+    Паузы между повторами чтения подменены тоже: тесты не ждут настоящих секунд."""
+    global _network_guard, _pause_guard
     _network_guard = mock.patch("indexnow.urllib.request.urlopen", side_effect=refuse_network)
     _network_guard.start()
+    _pause_guard = mock.patch("time.sleep")
+    _pause_guard.start()
 
 
 def tearDownModule():
     _network_guard.stop()
+    _pause_guard.stop()
 
 
 class NetworkGuardTest(unittest.TestCase):
@@ -197,39 +201,66 @@ class ReadLiveTest(unittest.TestCase):
         self.assertEqual(request.get_header("User-agent"), indexnow.USER_AGENT)
         self.assertEqual(urlopen.call_args.kwargs["timeout"], indexnow.FETCH_TIMEOUT_SECONDS)
 
-    def test_missing_page_is_none(self):
-        """404: страницы ещё нет на сайте — для сравнения это «изменилась»."""
-        error = urllib.error.HTTPError(self.URL, 404, "Not Found", hdrs=None, fp=None)
-        result, _urlopen, _stdout, _stderr = self.read(side_effect=error)
-        self.assertIsNone(result)
+    def http_error(self, code):
+        return urllib.error.HTTPError(self.URL, code, "ответ", hdrs=None, fp=None)
 
-    def test_undecodable_body_is_none(self):
-        opened = self.opened_response(b"\xff\xfe")
-        result, _urlopen, _stdout, _stderr = self.read(return_value=opened)
-        self.assertIsNone(result)
+    def page_response(self):
+        return self.opened_response(self.BODY.encode("utf-8"))
 
     def failures(self):
         return [
             urllib.error.URLError("нет сети"),
-            urllib.error.HTTPError(self.URL, 503, "Unavailable", hdrs=None, fp=None),
+            self.http_error(503),
             TimeoutError("timed out"),
             ConnectionResetError("reset"),
+            http.client.RemoteDisconnected("обрыв"),
             http.client.IncompleteRead(b""),
         ]
 
-    def test_failure_is_none(self):
-        for error in self.failures():
-            with self.subTest(error=repr(error)):
-                result, _urlopen, _stdout, _stderr = self.read(side_effect=error)
-                self.assertIsNone(result)
+    def test_missing_page_is_reported_at_once(self):
+        """404 и 410: на сайте страницы нет — повторять незачем."""
+        for code in (404, 410):
+            with self.subTest(code=code), self.assertRaises(indexnow.PageMissing):
+                with mock.patch("indexnow.urllib.request.urlopen",
+                                side_effect=[self.http_error(code)]):
+                    indexnow.read_live(self.URL)
 
-    def test_failure_goes_to_stderr_and_leaves_stdout_clean(self):
-        """stdout в режиме changed — канал данных workflow: лишняя строка попала бы в адреса."""
+    def test_failure_is_retried_and_the_page_is_read(self):
         for error in self.failures():
             with self.subTest(error=repr(error)):
-                _result, _urlopen, stdout, stderr = self.read(side_effect=error)
-                self.assertEqual(stdout, "")
-                self.assertIn(self.URL, stderr)
+                with mock.patch("time.sleep") as pause:
+                    result, urlopen, _stdout, _stderr = self.read(
+                        side_effect=[error, self.page_response()])
+                self.assertEqual(result, self.BODY)
+                self.assertEqual(urlopen.call_count, 2)
+                pause.assert_called_once_with(indexnow.RETRY_PAUSE_SECONDS)
+
+    def test_failure_on_every_attempt_is_unreachable(self):
+        for error in self.failures():
+            with self.subTest(error=repr(error)):
+                with mock.patch("indexnow.urllib.request.urlopen", side_effect=error) as urlopen, \
+                        mock.patch("time.sleep") as pause, \
+                        self.assertRaises(indexnow.SiteUnreachable):
+                    indexnow.read_live(self.URL)
+                self.assertEqual(urlopen.call_count, indexnow.FETCH_ATTEMPTS)
+                self.assertEqual(pause.call_count, indexnow.FETCH_ATTEMPTS - 1)
+
+    def test_undecodable_body_is_unreachable(self):
+        with mock.patch("indexnow.urllib.request.urlopen",
+                        return_value=self.opened_response(b"\xff\xfe")), \
+                self.assertRaises(indexnow.SiteUnreachable):
+            indexnow.read_live(self.URL)
+
+    def test_unreachable_reason_names_the_http_status(self):
+        with mock.patch("indexnow.urllib.request.urlopen", side_effect=self.http_error(503)), \
+                self.assertRaisesRegex(indexnow.SiteUnreachable, "503"):
+            indexnow.read_live(self.URL)
+
+
+def raising(error):
+    def read(_url):
+        raise error
+    return read
 
 
 class ChangedUrlsTest(unittest.TestCase):
@@ -242,9 +273,30 @@ class ChangedUrlsTest(unittest.TestCase):
     def test_changed_text_is_sent(self):
         self.assertEqual(self.check("<p>Стрижка и укладка</p>", "<p>Стрижка</p>"), ["u"])
 
-    def test_page_missing_on_site_is_sent(self):
-        """Новая страница или сайт не ответил — лучше лишний адрес, чем пропущенный."""
-        self.assertEqual(self.check("<p>Стрижка</p>", None), ["u"])
+    def check_failed_read(self, urls, read_live):
+        stdout, stderr = StringIO(), StringIO()
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            changed = indexnow.changed_urls(urls, lambda url: "<p>Стрижка</p>", read_live)
+        return changed, stdout.getvalue(), stderr.getvalue()
+
+    def test_page_missing_on_site_is_sent_without_a_warning(self):
+        changed, stdout, stderr = self.check_failed_read(["u"], raising(indexnow.PageMissing()))
+        self.assertEqual((changed, stdout, stderr), (["u"], "", ""))
+
+    def test_site_not_answering_is_sent_with_a_warning_in_stderr(self):
+        """Не ответил — лучше лишний адрес, чем пропущенный; причина — в сводку прогона."""
+        changed, stdout, stderr = self.check_failed_read(
+            ["u"], raising(indexnow.SiteUnreachable("HTTP 503")))
+        self.assertEqual((changed, stdout), (["u"], ""))
+        self.assertEqual(stderr, "::warning::IndexNow: u: HTTP 503\n")
+
+    def test_one_failed_address_does_not_stop_the_rest(self):
+        def read(url):
+            if url == "a":
+                raise indexnow.SiteUnreachable("обрыв")
+            return "<p>Стрижка</p>"
+        changed, _stdout, _stderr = self.check_failed_read(["a", "b"], read)
+        self.assertEqual(changed, ["a"])
 
     def test_asset_version_alone_is_not_a_change(self):
         built = '<link href="/assets/css/bundle.min.css?v=1a2b3c4d">'
@@ -309,13 +361,18 @@ def built_pages():
 
 
 def live_fetch(pages, changed=(), missing=()):
-    """Живой сайт без сети: те же страницы, у `changed` другой текст, у `missing` — нет ответа."""
+    """Живой сайт без сети: те же страницы, у `changed` другой текст, страниц `missing` нет."""
     live = {BASE_URL + path: html for path, html in pages.items()}
     for path in changed:
         live[BASE_URL + path] = pages[path] + STALE_SUFFIX
     for path in missing:
-        live[BASE_URL + path] = None
-    return live.get
+        del live[BASE_URL + path]
+
+    def fetch(url):
+        if url not in live:
+            raise indexnow.PageMissing(url)
+        return live[url]
+    return fetch
 
 
 class TemporarySiteTestCase(unittest.TestCase):
@@ -479,6 +536,40 @@ class MainTest(TemporarySiteTestCase):
                 with self.assertRaises(SystemExit) as raised:
                     indexnow.main(arguments)
                 self.assertEqual(raised.exception.code, 2)
+
+
+class LiveSiteFailureTest(TemporarySiteTestCase):
+    """Режим changed целиком: подменена только сеть, живой сайт совпадает со сборкой."""
+
+    def run_changed(self, first_failure=None):
+        """Первый запрос каждого адреса падает с `first_failure`, следующие отдают страницу."""
+        attempted = set()
+
+        def open_url(request, timeout):
+            url = request.full_url
+            if first_failure and url not in attempted:
+                attempted.add(url)
+                raise first_failure
+            response = mock.MagicMock()
+            response.__enter__.return_value = response
+            response.read.return_value = self.pages[url[len(BASE_URL):]].encode("utf-8")
+            return response
+
+        stdout, stderr = StringIO(), StringIO()
+        with mock.patch("indexnow.urllib.request.urlopen", side_effect=open_url), \
+                redirect_stdout(stdout), redirect_stderr(stderr):
+            code = indexnow.main(["changed", str(self.site_dir)])
+        return code, stdout.getvalue()
+
+    def test_brief_server_error_does_not_make_unchanged_pages_new(self):
+        error = urllib.error.HTTPError(BASE_URL, 503, "Unavailable", hdrs=None, fp=None)
+        self.assertEqual(self.run_changed(error), (0, ""))
+
+    def test_brief_timeout_does_not_make_unchanged_pages_new(self):
+        self.assertEqual(self.run_changed(TimeoutError("timed out")), (0, ""))
+
+    def test_dropped_connection_neither_crashes_nor_marks_pages(self):
+        self.assertEqual(self.run_changed(http.client.RemoteDisconnected("обрыв")), (0, ""))
 
 
 class DeployWorkflowTest(unittest.TestCase):
