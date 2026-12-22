@@ -33,30 +33,51 @@ class MainDispatchTest(unittest.TestCase):
             make_brand_assets.build_card_of_language("xx")
 
 
+def render_card(locale_index):
+    """Карточка языка тем же путём данных, что и `--card`: названия разделов и разметка."""
+    site, content, prices = build.load()
+    locales = build.load_locales(site)
+    locale = locales[locale_index]
+    data = translation.prepare(site, content, prices, locale, locales[0])
+    categories = data.content["categories"]
+    html = make_brand_assets.card_html(localized_site(site, locale), categories,
+                                       locale.html_lang)
+    return categories, BeautifulSoup(html, "html.parser")
+
+
 class CardDirectionsTest(unittest.TestCase):
-    """Направление на английской карточке не рвётся посреди названия («Face Lift &» /
-    «Rejuvenation»): каждое в своём блоке без переноса; русская карточка переносится
-    как раньше."""
+    """Направление на карточке превью не рвётся посреди названия («Лазерные» /
+    «процедуры», «Face Lift &» / «Rejuvenation»): на всех языках каждое в своём блоке
+    без переноса."""
 
     @classmethod
     def setUpClass(cls):
-        site, content, prices = build.load()
-        main_locale, english = build.load_locales(site)[:2]
-        data = translation.prepare(site, content, prices, english, main_locale)
-        cls.categories = data.content["categories"]
-        html = make_brand_assets.card_html(localized_site(site, english), cls.categories,
-                                           english.html_lang)
-        cls.card = BeautifulSoup(html, "html.parser")
+        cls.russian_categories, cls.russian_card = render_card(0)
+        cls.categories, cls.card = render_card(1)
 
-    def test_each_direction_is_in_its_own_span(self):
-        spans = self.card.select(".card__services > .card__service")
-        self.assertEqual([category["title"] for category in self.categories],
+    def assert_each_direction_in_own_span(self, categories, card):
+        spans = card.select(".card__services > .card__service")
+        self.assertEqual([category["title"] for category in categories],
                          [span.get_text() for span in spans])
 
-    def test_directions_are_still_separated_by_dots(self):
-        self.assertEqual(" · ".join(category["title"] for category in self.categories),
-                         self.card.select_one(".card__services").get_text())
+    def assert_separated_by_dots(self, categories, card):
+        self.assertEqual(" · ".join(category["title"] for category in categories),
+                         card.select_one(".card__services").get_text())
 
-    def test_only_english_directions_are_unbreakable(self):
-        self.assertIn(".card__services:lang(en) .card__service{white-space:nowrap}",
-                      self.card.style.get_text())
+    def test_each_direction_is_in_its_own_span(self):
+        self.assert_each_direction_in_own_span(self.categories, self.card)
+
+    def test_directions_are_still_separated_by_dots(self):
+        self.assert_separated_by_dots(self.categories, self.card)
+
+    def test_russian_card_names_current_sections(self):
+        titles = [category["title"] for category in self.russian_categories]
+        self.assertEqual(5, len(titles))
+        self.assertEqual(("Коррекция фигуры", "Волосы"), (titles[0], titles[-1]))
+        self.assert_each_direction_in_own_span(self.russian_categories, self.russian_card)
+        self.assert_separated_by_dots(self.russian_categories, self.russian_card)
+
+    def test_directions_are_unbreakable_in_every_language(self):
+        style = self.card.style.get_text()
+        self.assertIn(".card__service{white-space:nowrap}", style)
+        self.assertNotIn(":lang(", style)
